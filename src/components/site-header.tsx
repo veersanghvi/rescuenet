@@ -1,19 +1,18 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Siren, Menu, X } from "lucide-react";
+import { Search, LogIn, LogOut, HeartHandshake, LifeBuoy, MapPin, Siren } from "lucide-react";
 
 const NAV = [
-  { to: "/cases", label: "Cases" },
-  { to: "/ngos", label: "NGOs" },
-  { to: "/lost-found", label: "Lost & Found" },
-  { to: "/first-aid", label: "First Aid" },
+  { to: "/track", label: "Track", icon: Search },
+  { to: "/first-aid", label: "Until Help", icon: LifeBuoy },
+  { to: "/lost-found", label: "Lost & Found", icon: HeartHandshake },
+  { to: "/ngos", label: "NGOs", icon: MapPin },
 ];
 
 export function SiteHeader() {
   const [email, setEmail] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? null));
@@ -21,67 +20,80 @@ export function SiteHeader() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  const linkCls = (to: string) => {
+    const active = pathname === to;
+    return `text-sm font-medium px-3 py-1.5 rounded-lg transition-colors ${
+      active
+        ? "text-[#E63946] bg-[#FEECEE] dark:bg-[#E63946]/10"
+        : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+    }`;
+  };
+  const iconCls = (to: string) => {
+    const active = pathname === to;
+    return `p-2 rounded-lg transition-colors ${
+      active
+        ? "text-[#E63946] bg-[#FEECEE] dark:bg-[#E63946]/10"
+        : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+    }`;
+  };
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+  };
+
   return (
-    <header className="sticky top-0 z-50 border-b-2 border-border bg-background/98 backdrop-blur">
-      <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-4">
-        <Link to="/" className="flex items-center gap-3 font-display text-xl">
-          <span className="grid h-11 w-11 place-items-center rounded-md bg-primary text-primary-foreground">
-            <Siren className="h-6 w-6" />
+    <header className="bg-white dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+        <Link to="/" className="flex items-center gap-2">
+          <span className="grid h-8 w-8 place-items-center rounded-md bg-[#E63946] text-white">
+            <Siren className="h-4 w-4" />
           </span>
-          <span>RESCUENET</span>
+          <div className="leading-none">
+            <div className="text-sm font-bold tracking-tight text-[#1F2937] dark:text-slate-100">rescue</div>
+            <div className="text-sm font-bold tracking-tight text-[#2A9D8F]">near.me</div>
+          </div>
         </Link>
-        <nav className="hidden md:flex items-center gap-7">
-          {NAV.map((n) => (
-            <Link key={n.to} to={n.to} className="text-base font-semibold text-foreground hover:text-primary [&.active]:text-primary">
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="hidden md:flex items-center gap-2">
-          <Link to="/track">
-            <Button variant="ghost" className="text-base font-semibold h-11 px-4">Track case</Button>
-          </Link>
+        <nav className="flex items-center gap-1">
+          <div className="hidden sm:flex items-center gap-1 mr-2">
+            {NAV.map((n) => (
+              <Link key={n.to} to={n.to} className={linkCls(n.to)}>{n.label}</Link>
+            ))}
+            {email && (
+              <Link to="/dashboard" className={linkCls("/dashboard")}>Dashboard</Link>
+            )}
+          </div>
+          <div className="flex sm:hidden items-center gap-1">
+            {NAV.map((n) => {
+              const Icon = n.icon;
+              return (
+                <Link key={n.to} to={n.to} className={iconCls(n.to)} aria-label={n.label}>
+                  <Icon className="w-4 h-4" />
+                </Link>
+              );
+            })}
+          </div>
           {email ? (
-            <Link to="/dashboard">
-              <Button variant="outline" className="text-base font-semibold h-11 px-4">Dashboard</Button>
-            </Link>
+            <button
+              onClick={signOut}
+              className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              title="Log out"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           ) : (
-            <Link to="/auth">
-              <Button variant="outline" className="text-base font-semibold h-11 px-4">Sign in</Button>
+            <Link to="/auth" className={iconCls("/auth")} aria-label="Sign in">
+              <LogIn className="w-4 h-4" />
             </Link>
           )}
-          <Link to="/report">
-            <Button className="bg-primary text-primary-foreground hover:opacity-90 shadow-urgent text-base font-bold h-11 px-5">
-              <Siren className="mr-2 h-5 w-5" /> Report rescue
-            </Button>
+          <Link
+            to="/report"
+            className="ml-1 inline-flex items-center gap-1.5 bg-[#E63946] hover:bg-[#D62F3D] text-white text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg transition-colors"
+          >
+            <Siren className="w-3.5 h-3.5" />
+            Report
           </Link>
-        </div>
-        <button className="md:hidden p-2" onClick={() => setOpen(!open)} aria-label="Menu">
-          {open ? <X className="h-7 w-7" /> : <Menu className="h-7 w-7" />}
-        </button>
+        </nav>
       </div>
-      {open && (
-        <div className="md:hidden border-t-2 border-border bg-background">
-          <div className="mx-auto max-w-6xl px-4 py-4 flex flex-col gap-4">
-            {NAV.map((n) => (
-              <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className="text-lg font-semibold py-2">
-                {n.label}
-              </Link>
-            ))}
-            <Link to="/track" onClick={() => setOpen(false)} className="text-lg font-semibold py-2">Track case</Link>
-            {email ? (
-              <Link to="/dashboard" onClick={() => setOpen(false)} className="text-lg font-semibold py-2">Dashboard</Link>
-            ) : (
-              <Link to="/auth" onClick={() => setOpen(false)} className="text-lg font-semibold py-2">Sign in</Link>
-            )}
-            <Link to="/report" onClick={() => setOpen(false)}>
-              <Button className="w-full bg-primary text-primary-foreground text-lg font-bold h-14">
-                <Siren className="mr-2 h-5 w-5" /> Report rescue
-              </Button>
-            </Link>
-          </div>
-        </div>
-      )}
     </header>
   );
 }
