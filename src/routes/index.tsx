@@ -82,24 +82,24 @@ function Home() {
           <div>
             <div className="text-xs font-semibold uppercase tracking-widest text-primary">NGO directory</div>
             <h2 className="mt-2 font-display text-3xl md:text-4xl">Find the right responder, fast.</h2>
-            <p className="mt-4 text-muted-foreground max-w-md">
+            <p className="mt-4 text-lg text-muted-foreground max-w-md leading-relaxed">
               Search rescue organizations by species — from stray dogs to wildlife raptors — filter by city and see who to call.
             </p>
             <div className="mt-6 flex gap-3">
-              <Link to="/ngos"><Button variant="secondary"><MapPin className="mr-2 h-4 w-4" /> Browse NGOs</Button></Link>
-              <Link to="/first-aid"><Button variant="outline"><HeartPulse className="mr-2 h-4 w-4" /> First aid</Button></Link>
+              <Link to="/ngos"><Button variant="secondary" className="text-base font-semibold h-12 px-5"><MapPin className="mr-2 h-5 w-5" /> Browse NGOs</Button></Link>
+              <Link to="/first-aid"><Button variant="outline" className="text-base font-semibold h-12 px-5"><HeartPulse className="mr-2 h-5 w-5" /> First aid</Button></Link>
             </div>
           </div>
-          <div className="rounded-xl border border-border bg-card p-6 shadow-urgent">
+          <div className="rounded-xl border-2 border-border bg-card p-6 shadow-urgent">
             <div className="flex items-center gap-3">
-              <Users className="h-8 w-8 text-primary" />
+              <Users className="h-10 w-10 text-primary shrink-0" />
               <div>
-                <div className="font-semibold">Volunteer with us</div>
-                <div className="text-sm text-muted-foreground">Sign in and get assigned to nearby cases in real time.</div>
+                <div className="font-display text-xl">Volunteer with us</div>
+                <div className="text-base text-muted-foreground">Sign in and get assigned to nearby cases in real time.</div>
               </div>
             </div>
-            <Link to="/auth" className="mt-4 inline-flex items-center text-sm font-semibold text-primary hover:underline">
-              Sign in as volunteer <ArrowRight className="ml-1 h-4 w-4" />
+            <Link to="/auth" className="mt-4 inline-flex items-center text-base font-bold text-primary hover:underline">
+              Sign in as volunteer <ArrowRight className="ml-1 h-5 w-5" />
             </Link>
           </div>
         </div>
@@ -108,10 +108,10 @@ function Home() {
       <section className="mx-auto max-w-6xl px-4 py-16">
         <div className="rounded-2xl bg-emergency text-primary-foreground p-8 md:p-12 shadow-urgent relative overflow-hidden">
           <h2 className="font-display text-3xl md:text-4xl max-w-2xl">See an animal in distress right now?</h2>
-          <p className="mt-3 max-w-xl text-primary-foreground/90">Reporting takes under 60 seconds. You don't need an account.</p>
+          <p className="mt-3 max-w-xl text-lg text-primary-foreground/95">Reporting takes under 60 seconds. You don't need an account.</p>
           <Link to="/report">
-            <Button size="lg" className="mt-6 bg-secondary text-secondary-foreground hover:opacity-90 h-12 px-6">
-              <Siren className="mr-2 h-5 w-5" /> Start a report
+            <Button size="lg" className="mt-6 bg-secondary text-secondary-foreground hover:opacity-90 text-lg font-bold h-14 px-8">
+              <Siren className="mr-2 h-6 w-6" /> Start a report
             </Button>
           </Link>
         </div>
