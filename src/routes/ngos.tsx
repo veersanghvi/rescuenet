@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
+import { useSuspenseQuery, queryOptions, useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, useMemo } from "react";
 import { Input } from "@/components/ui/input";
@@ -9,7 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SPECIES } from "@/lib/rescue-data";
-import { MapPin, Phone, Mail, Globe, Search } from "lucide-react";
+import { aiSearchNgos } from "@/lib/ai-search.functions";
+import { MapPin, Phone, Mail, Globe, Search, Sparkles, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 const ngosQuery = queryOptions({
   queryKey: ["ngos"],
@@ -24,7 +27,7 @@ export const Route = createFileRoute("/ngos")({
   head: () => ({
     meta: [
       { title: "NGO directory — Rescuenet" },
-      { name: "description", content: "Find animal rescue NGOs by species, city, and distance." },
+      { name: "description", content: "Find animal rescue NGOs by species, city, and distance. AI search when nothing local matches." },
     ],
   }),
   loader: ({ context }) => { context.queryClient.ensureQueryData(ngosQuery); },
@@ -44,7 +47,17 @@ function NGOs() {
   const [q, setQ] = useState("");
   const [species, setSpecies] = useState<string>("all");
   const [origin, setOrigin] = useState<{lat:number;lng:number} | null>(null);
-  const [radius, setRadius] = useState<number>(50);
+  const [radius, setRadius] = useState<number>(25);
+  const aiSearch = useServerFn(aiSearchNgos);
+  const [aiOpen, setAiOpen] = useState(false);
+  const aiQuery = useQuery({
+    queryKey: ["ai-ngo-search", q, species],
+    queryFn: async () => {
+      const res = await aiSearch({ data: { query: `${species !== "all" ? species + " — " : ""}${q}` } });
+      return res.answer;
+    },
+    enabled: false,
+  });
 
   const filtered = useMemo(() => {
     let list = data.filter(n => {
@@ -67,9 +80,17 @@ function NGOs() {
   }, [data, q, species, origin, radius]);
 
   const getLocation = () => {
-    navigator.geolocation?.getCurrentPosition(pos =>
-      setOrigin({ lat: pos.coords.latitude, lng: pos.coords.longitude })
+    if (!navigator.geolocation) return toast.error("Geolocation not supported");
+    navigator.geolocation.getCurrentPosition(
+      pos => setOrigin({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => toast.error("Couldn't get your location"),
     );
+  };
+
+  const runAi = () => {
+    if (q.trim().length < 3) return toast.error("Type a longer search first");
+    setAiOpen(true);
+    aiQuery.refetch();
   };
 
   return (
@@ -103,8 +124,11 @@ function NGOs() {
 
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         {filtered.length === 0 && (
-          <div className="md:col-span-2 rounded-xl border border-dashed border-border bg-muted/30 p-12 text-center text-muted-foreground">
-            No NGOs match your filters. An admin can add new organizations from the dashboard.
+          <div className="md:col-span-2 rounded-xl border border-dashed border-border bg-muted/30 p-8 text-center">
+            <p className="text-muted-foreground">No NGOs match your filters here.</p>
+            <Button onClick={runAi} className="mt-4 bg-secondary text-secondary-foreground">
+              <Sparkles className="mr-2 h-4 w-4" />Ask AI to find one anywhere
+            </Button>
           </div>
         )}
         {filtered.map((n) => (
@@ -131,6 +155,30 @@ function NGOs() {
           </div>
         ))}
       </div>
+
+      {filtered.length > 0 && (
+        <div className="mt-8 rounded-xl border border-dashed border-secondary/40 bg-secondary/5 p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="font-semibold flex items-center gap-2"><Sparkles className="h-4 w-4 text-secondary" />Can't find the right NGO?</div>
+            <p className="text-sm text-muted-foreground">Ask AI to search wider — vets, wildlife rescuers, municipal helplines.</p>
+          </div>
+          <Button variant="outline" onClick={runAi}>
+            <Sparkles className="mr-2 h-4 w-4" />AI search
+          </Button>
+        </div>
+      )}
+
+      {aiOpen && (
+        <div className="mt-6 rounded-xl border border-secondary/40 bg-card p-5">
+          <div className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-secondary" />AI suggestions</div>
+          {aiQuery.isFetching && <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Searching…</div>}
+          {aiQuery.error && <div className="mt-3 text-sm text-destructive">AI search failed. Try again in a moment.</div>}
+          {aiQuery.data && (
+            <div className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{aiQuery.data}</div>
+          )}
+          <p className="mt-3 text-xs text-muted-foreground">AI-generated — verify phone numbers before calling.</p>
+        </div>
+      )}
     </div>
   );
 }

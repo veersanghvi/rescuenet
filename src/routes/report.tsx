@@ -1,5 +1,6 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState, lazy, Suspense, useEffect } from "react";
+import { motion } from "framer-motion";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { SPECIES } from "@/lib/rescue-data";
 import { uploadCasePhoto } from "@/lib/photos";
-import { Siren, MapPin, Loader2 } from "lucide-react";
+import { Siren, MapPin, Loader2, CheckCircle2, Copy, HeartPulse } from "lucide-react";
+
+const RescueMap = lazy(() => import("@/components/rescue-map").then(m => ({ default: m.RescueMap })));
 
 const schema = z.object({
   species: z.string().min(1),
@@ -22,6 +25,7 @@ const schema = z.object({
 });
 
 export const Route = createFileRoute("/report")({
+  ssr: false,
   head: () => ({
     meta: [
       { title: "Report a rescue — Rescuenet" },
@@ -36,6 +40,9 @@ function Report() {
   const [loading, setLoading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [submitted, setSubmitted] = useState<{ id: string; token: string } | null>(null);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   const getLocation = () => {
     if (!navigator.geolocation) return toast.error("Geolocation not supported");
@@ -44,7 +51,7 @@ function Report() {
         setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         toast.success("Location captured");
       },
-      () => toast.error("Couldn't get location"),
+      () => toast.error("Couldn't get GPS — tap the map to set the pin"),
     );
   };
 
@@ -79,8 +86,8 @@ function Report() {
         .select("id, reporter_token")
         .single();
       if (error) throw error;
-      toast.success("Rescue case created — save your tracking token!");
-      nav({ to: "/cases/$id", params: { id: data.id }, search: { token: data.reporter_token } });
+      toast.success("Rescue case created");
+      setSubmitted({ id: data.id, token: data.reporter_token });
     } catch (err) {
       console.error(err);
       toast.error("Could not create case. Try again.");
@@ -89,15 +96,69 @@ function Report() {
     }
   };
 
+  if (submitted) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="mx-auto max-w-md px-4 py-14 flex flex-col items-center gap-6"
+      >
+        <div className="w-14 h-14 rounded-full bg-success/15 text-success grid place-items-center">
+          <CheckCircle2 className="h-7 w-7" />
+        </div>
+        <div className="text-center">
+          <h1 className="font-display text-2xl">Case submitted</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Save your tracking code to check status later.</p>
+        </div>
+        <div className="w-full rounded-lg border border-border bg-card p-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">Tracking code</div>
+            <div className="font-mono font-bold truncate">{submitted.token}</div>
+          </div>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => {
+              navigator.clipboard.writeText(submitted.token);
+              toast.success("Copied");
+            }}
+          >
+            <Copy className="h-4 w-4" />
+          </Button>
+        </div>
+        <div className="w-full grid gap-2">
+          <Button
+            className="w-full bg-primary text-primary-foreground shadow-urgent h-11"
+            onClick={() => nav({ to: "/cases/$id", params: { id: submitted.id }, search: { token: submitted.token } })}
+          >
+            Track my case
+          </Button>
+          <Button asChild variant="outline" className="w-full h-11">
+            <Link to="/first-aid">
+              <HeartPulse className="mr-2 h-4 w-4" />What to do until help arrives
+            </Link>
+          </Button>
+          <Button asChild variant="ghost" className="w-full">
+            <Link to="/">Back to home</Link>
+          </Button>
+        </div>
+      </motion.div>
+    );
+  }
+
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="mx-auto max-w-2xl px-4 py-10"
+    >
       <div className="mb-6 flex items-center gap-3">
         <span className="grid h-10 w-10 place-items-center rounded-md bg-primary text-primary-foreground">
           <Siren className="h-5 w-5" />
         </span>
         <div>
           <h1 className="font-display text-3xl">Report a rescue</h1>
-          <p className="text-sm text-muted-foreground">You'll get a private token to track progress.</p>
+          <p className="text-sm text-muted-foreground">Under a minute. You'll get a private tracking code.</p>
         </div>
       </div>
 
@@ -130,14 +191,25 @@ function Report() {
         </div>
 
         <div>
-          <Label htmlFor="location_text">Location *</Label>
+          <Label>Pin the location *</Label>
           <div className="mt-2 flex gap-2">
-            <Input id="location_text" name="location_text" placeholder="Street, landmark, city" required />
-            <Button type="button" variant="outline" onClick={getLocation}>
+            <Input name="location_text" placeholder="Street, landmark, city" required />
+            <Button type="button" variant="outline" onClick={getLocation} title="Use GPS">
               <MapPin className="h-4 w-4" />
             </Button>
           </div>
-          {coords && <p className="mt-1 text-xs text-muted-foreground">GPS: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}</p>}
+          <div className="mt-2">
+            {mounted ? (
+              <Suspense fallback={<div className="h-[220px] rounded-lg border border-border bg-muted animate-pulse" />}>
+                <RescueMap value={coords} onChange={setCoords} />
+              </Suspense>
+            ) : (
+              <div className="h-[220px] rounded-lg border border-border bg-muted" />
+            )}
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {coords ? `GPS: ${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}` : "Tap the map to drop a pin, or hit the GPS button."}
+          </p>
         </div>
 
         <div>
@@ -160,6 +232,6 @@ function Report() {
           {loading ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" />Submitting…</> : <><Siren className="mr-2 h-5 w-5" />Submit rescue case</>}
         </Button>
       </form>
-    </div>
+    </motion.div>
   );
 }

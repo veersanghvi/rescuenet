@@ -109,9 +109,12 @@ export type Database = {
       lost_found: {
         Row: {
           contact: string
+          contact_name: string | null
+          contact_phone: string | null
           created_at: string
           description: string
           id: string
+          last_seen_at: string | null
           location_text: string
           photo_url: string | null
           post_token: string
@@ -121,9 +124,12 @@ export type Database = {
         }
         Insert: {
           contact: string
+          contact_name?: string | null
+          contact_phone?: string | null
           created_at?: string
           description: string
           id?: string
+          last_seen_at?: string | null
           location_text: string
           photo_url?: string | null
           post_token?: string
@@ -133,9 +139,12 @@ export type Database = {
         }
         Update: {
           contact?: string
+          contact_name?: string | null
+          contact_phone?: string | null
           created_at?: string
           description?: string
           id?: string
+          last_seen_at?: string | null
           location_text?: string
           photo_url?: string | null
           post_token?: string
@@ -243,6 +252,30 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      nearby_ngos: {
+        Args: {
+          _lat: number
+          _lng: number
+          _q?: string
+          _radius_km?: number
+          _species?: string
+        }
+        Returns: {
+          address: string
+          city: string
+          description: string
+          distance_km: number
+          email: string
+          hours: string
+          id: string
+          latitude: number
+          longitude: number
+          name: string
+          phone: string
+          species_support: string[]
+          website: string
+        }[]
       }
     }
     Enums: {
