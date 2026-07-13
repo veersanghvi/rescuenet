@@ -50,8 +50,8 @@ Reporter notes: ${data.notes || "(none provided)"}`;
             role: "user",
             content: [
               { type: "text", text: prompt },
-              { type: "image_url", image_url: { url: data.photoDataUrl } as any } as any,
-            ] as any,
+              { type: "image", image: new URL(data.photoDataUrl) },
+            ],
           },
         ],
       });
