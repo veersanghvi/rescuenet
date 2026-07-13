@@ -1,76 +1,80 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { FIRST_AID } from "@/lib/rescue-data";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { HeartPulse, Shield, Ban, Package, AlertTriangle } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { ArrowLeft, AlertTriangle, Shield, Ban, Package } from "lucide-react";
+import { FIRST_AID, SPECIES } from "@/lib/rescue-data";
 
 export const Route = createFileRoute("/first-aid")({
   head: () => ({
     meta: [
-      { title: "Animal first aid — Rescuenet" },
-      { name: "description", content: "Species-specific first aid: urgent steps, what to avoid, supplies, and red flags." },
+      { title: "Until help arrives — first aid | rescuenear.me" },
+      { name: "description", content: "Calm, practical first-aid steps for injured animals — dogs, cats, birds, and wildlife." },
     ],
   }),
   component: FirstAid,
 });
 
 function FirstAid() {
+  const [species, setSpecies] = useState<string>(SPECIES[0] ?? "Dog");
+  const guide = (FIRST_AID as any)[species] ?? null;
+
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10">
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-6 max-w-3xl w-full mx-auto">
       <div className="flex items-center gap-3">
-        <span className="grid h-11 w-11 place-items-center rounded-md bg-primary text-primary-foreground">
-          <HeartPulse className="h-5 w-5" />
-        </span>
+        <Link to="/" className="p-2 -ml-2 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors">
+          <ArrowLeft className="w-5 h-5" />
+        </Link>
         <div>
-          <h1 className="font-display text-3xl md:text-4xl">Until help arrives</h1>
-          <p className="text-sm text-muted-foreground">Calm, practical steps for the first 10 minutes. Not a substitute for a vet.</p>
+          <h1 className="font-bold text-xl text-[#1F2937] dark:text-white">Until help arrives</h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Calm, practical steps for the first 10 minutes</p>
         </div>
       </div>
 
-      <div className="mt-6 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
-        <div className="flex gap-2 font-semibold text-primary"><AlertTriangle className="h-4 w-4" />Prioritize your safety first.</div>
-        <p className="mt-1 text-foreground/80">If the animal is aggressive or wildlife is involved, keep distance and wait for trained responders.</p>
+      <div className="bg-[#FFF3E8] border border-[#F4A261]/45 rounded-lg p-3.5 text-[#8A4B12] text-sm flex items-start gap-2">
+        <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+        Prioritize your safety first. If the animal is aggressive or wildlife is involved, keep distance and wait for trained responders.
       </div>
 
-      <Accordion type="single" collapsible defaultValue="dog" className="mt-6">
-        {FIRST_AID.map(item => (
-          <AccordionItem key={item.slug} value={item.slug} className="border-border">
-            <AccordionTrigger className="text-left">
-              <div>
-                <div className="font-display text-lg">{item.species}</div>
-                <div className="text-xs text-muted-foreground font-normal">{item.summary}</div>
-              </div>
-            </AccordionTrigger>
-            <AccordionContent>
-              <div className="grid gap-4 md:grid-cols-3">
-                <div className="rounded-lg border border-success/30 bg-success/5 p-4">
-                  <div className="flex items-center gap-2 font-semibold text-success"><Shield className="h-4 w-4" />Do now</div>
-                  <ul className="mt-2 space-y-1 text-sm list-disc pl-5">
-                    {item.urgent.map((d, i) => <li key={i}>{d}</li>)}
-                  </ul>
-                </div>
-                <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
-                  <div className="flex items-center gap-2 font-semibold text-destructive"><Ban className="h-4 w-4" />Avoid</div>
-                  <ul className="mt-2 space-y-1 text-sm list-disc pl-5">
-                    {item.avoid.map((d, i) => <li key={i}>{d}</li>)}
-                  </ul>
-                </div>
-                <div className="rounded-lg border border-border bg-muted/40 p-4">
-                  <div className="flex items-center gap-2 font-semibold"><Package className="h-4 w-4" />Grab if you can</div>
-                  <ul className="mt-2 space-y-1 text-sm list-disc pl-5">
-                    {item.supplies.map((d, i) => <li key={i}>{d}</li>)}
-                  </ul>
-                </div>
-              </div>
-              <div className="mt-4 rounded-lg border border-primary/30 bg-primary/5 p-4">
-                <div className="flex items-center gap-2 font-semibold text-primary"><AlertTriangle className="h-4 w-4" />Emergency signs — get help immediately</div>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {item.emergency.map((e, i) => <span key={i} className="text-xs rounded-full bg-primary/10 text-primary px-2 py-1">{e}</span>)}
-                </div>
-              </div>
-            </AccordionContent>
-          </AccordionItem>
-        ))}
-      </Accordion>
-    </div>
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 flex flex-col gap-2">
+        <label htmlFor="species" className="text-sm font-medium text-slate-700 dark:text-slate-300">Animal type</label>
+        <select
+          id="species"
+          value={species}
+          onChange={e => setSpecies(e.target.value)}
+          className="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#2A9D8F]/25 focus:border-[#2A9D8F]"
+        >
+          {SPECIES.map(s => <option key={s} value={s}>{s}</option>)}
+        </select>
+      </div>
+
+      {guide ? (
+        <>
+          <div className="grid sm:grid-cols-3 gap-3">
+            <GuideCard icon={<Shield className="w-4 h-4 text-[#2A9D8F]" />} title="Do now" items={guide.urgent ?? []} />
+            <GuideCard icon={<Ban className="w-4 h-4 text-[#E63946]" />} title="Avoid" items={guide.avoid ?? []} />
+            <GuideCard icon={<Package className="w-4 h-4 text-slate-600" />} title="Useful items" items={guide.supplies ?? []} />
+          </div>
+          <div className="bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg p-4 text-sm text-slate-700 dark:text-slate-300">
+            If possible, submit a rescue report immediately so responders can locate you faster.
+            <Link to="/report" className="ml-1 text-[#E63946] font-semibold hover:underline">Open report form</Link>
+          </div>
+        </>
+      ) : (
+        <p className="text-sm text-slate-500">No guidance available for this species yet.</p>
+      )}
+    </motion.div>
+  );
+}
+
+function GuideCard({ icon, title, items }: { icon: React.ReactNode; title: string; items: string[] }) {
+  return (
+    <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 flex flex-col gap-2">
+      <h2 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+        {icon} {title}
+      </h2>
+      <ul className="text-sm text-slate-600 dark:text-slate-300 space-y-1.5">
+        {items.map(i => <li key={i}>• {i}</li>)}
+      </ul>
+    </section>
   );
 }

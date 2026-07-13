@@ -1,143 +1,264 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
-import { Siren, MapPin, Users, PawPrint, HeartPulse, Activity, ArrowRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { Search, Navigation, MapPin, Phone, LifeBuoy, HeartHandshake, Siren } from "lucide-react";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
-const statsQuery = queryOptions({
-  queryKey: ["home-stats"],
+const ANIMAL_TYPES = [
+  { id: "Dog", label: "Dogs" },
+  { id: "Cat", label: "Cats" },
+  { id: "Bird", label: "Birds" },
+  { id: "Wildlife", label: "Wildlife" },
+];
+
+type Ngo = {
+  id: string;
+  name: string;
+  city: string | null;
+  area: string | null;
+  species_supported: string[] | null;
+  phone: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  distance_km?: number | null;
+};
+
+const ngosQuery = queryOptions({
+  queryKey: ["home-ngos"],
   queryFn: async () => {
-    const [cases, open, ngos] = await Promise.all([
-      supabase.from("cases").select("id", { count: "exact", head: true }),
-      supabase.from("cases").select("id", { count: "exact", head: true }).in("status", ["reported", "assigned", "in_progress"]),
-      supabase.from("ngos").select("id", { count: "exact", head: true }),
-    ]);
-    return {
-      total: cases.count ?? 0,
-      open: open.count ?? 0,
-      ngos: ngos.count ?? 0,
-    };
+    const { data } = await supabase
+      .from("ngos")
+      .select("id, name, city, area, species_supported, phone, latitude, longitude")
+      .limit(60);
+    return (data ?? []) as Ngo[];
   },
 });
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Rescuenet — Report animal emergencies in seconds" },
-      { name: "description", content: "Report injured animals, track cases live, find nearby NGOs, and reunite lost pets. Free, open, and built for volunteers." },
+      { title: "rescuenear.me | Find animal rescue help nearby" },
+      { name: "description", content: "Verified rescue organizations near you. Report injured animals, track cases, and reunite lost pets." },
     ],
   }),
-  loader: ({ context }) => { context.queryClient.ensureQueryData(statsQuery); },
+  loader: ({ context }) => { context.queryClient.ensureQueryData(ngosQuery); },
   component: Home,
 });
 
+function haversine(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const R = 6371;
+  const dLat = (b.lat - a.lat) * Math.PI / 180;
+  const dLng = (b.lng - a.lng) * Math.PI / 180;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+
 function Home() {
-  const { data: stats } = useSuspenseQuery(statsQuery);
+  const { data: allNgos } = useSuspenseQuery(ngosQuery);
+  const [query, setQuery] = useState("");
+  const [selectedType, setSelectedType] = useState<string | null>(null);
+  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [searchRadius, setSearchRadius] = useState(50);
+  const [locating, setLocating] = useState(false);
+
+  const [debounced, setDebounced] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(query.trim().toLowerCase()), 250);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  let ngos = allNgos.map(n => ({ ...n })) as Ngo[];
+  if (debounced) {
+    ngos = ngos.filter(n =>
+      (n.name?.toLowerCase().includes(debounced)) ||
+      (n.city?.toLowerCase().includes(debounced)) ||
+      (n.area?.toLowerCase().includes(debounced))
+    );
+  }
+  if (selectedType) {
+    ngos = ngos.filter(n => n.species_supported?.some(s => s.toLowerCase().includes(selectedType.toLowerCase())));
+  }
+  if (location) {
+    ngos = ngos
+      .map(n => {
+        if (n.latitude != null && n.longitude != null) {
+          return { ...n, distance_km: haversine(location, { lat: n.latitude, lng: n.longitude }) };
+        }
+        return { ...n, distance_km: null };
+      })
+      .filter(n => n.distance_km == null || n.distance_km <= searchRadius)
+      .sort((a, b) => (a.distance_km ?? Infinity) - (b.distance_km ?? Infinity));
+  }
+
+  const getLocation = () => {
+    if (!navigator.geolocation) return toast.error("Geolocation not supported");
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setLocating(false);
+        toast.success("Location detected");
+      },
+      () => { setLocating(false); toast.error("Could not get location"); }
+    );
+  };
+
   return (
-    <>
-      <section className="relative overflow-hidden bg-secondary text-secondary-foreground">
-        <div className="absolute inset-0 opacity-10 stripe-warning" />
-        <div className="relative mx-auto max-w-6xl px-4 py-20 md:py-28">
-          <div className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-1.5 text-sm font-bold uppercase tracking-widest text-primary">
-            <span className="h-2.5 w-2.5 rounded-full bg-primary animate-pulse" />
-            Emergency response network
+    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-6 pb-16">
+      <section className="pt-1">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-tight">
+          Find animal rescue help nearby
+        </h1>
+        <p className="text-slate-500 dark:text-slate-400 mt-1.5 text-sm sm:text-base">
+          {allNgos.length > 0 ? `${allNgos.length} verified` : "Verified"} rescue organizations near you
+        </p>
+      </section>
+
+      <section className="grid sm:grid-cols-3 gap-3">
+        <Link
+          to="/report"
+          className="bg-[#E63946] hover:bg-[#D62F3D] text-white rounded-lg p-4 transition-colors flex flex-col gap-1"
+        >
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <Siren className="w-4 h-4" /> Report a rescue
           </div>
-          <h1 className="mt-6 font-display text-5xl md:text-7xl leading-[0.95] max-w-3xl">
-            When an animal needs help, <span className="text-primary">every second counts.</span>
-          </h1>
-          <p className="mt-6 max-w-2xl text-xl md:text-2xl text-secondary-foreground/95 leading-relaxed">
-            Report an emergency in under a minute. Track the rescue with a private code. Coordinate with volunteers and NGOs nearby.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-4">
-            <Link to="/report">
-              <Button size="lg" className="bg-primary text-primary-foreground hover:opacity-90 shadow-urgent text-lg font-bold h-14 px-8">
-                <Siren className="mr-2 h-6 w-6" /> Report rescue now
-              </Button>
-            </Link>
-            <Link to="/track">
-              <Button size="lg" variant="outline" className="border-2 border-secondary-foreground/40 text-secondary-foreground hover:bg-secondary-foreground/10 text-lg font-bold h-14 px-8">
-                Track a case
-              </Button>
-            </Link>
+          <p className="text-xs text-white/90">Takes under a minute — you'll get a private tracking code.</p>
+        </Link>
+        <Link
+          to="/first-aid"
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+        >
+          <div className="flex items-center gap-2 text-slate-900 dark:text-white text-sm font-semibold">
+            <LifeBuoy className="w-4 h-4 text-[#2A9D8F]" /> What to do until help arrives
           </div>
-          <div className="mt-14 grid grid-cols-3 gap-6 max-w-xl">
-            <Stat label="Cases opened" value={stats.total} />
-            <Stat label="Active now" value={stats.open} accent />
-            <Stat label="Partner NGOs" value={stats.ngos} />
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Immediate steps to keep you and the animal safe.</p>
+        </Link>
+        <Link
+          to="/lost-found"
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+        >
+          <div className="flex items-center gap-2 text-slate-900 dark:text-white text-sm font-semibold">
+            <HeartHandshake className="w-4 h-4 text-[#2A9D8F]" /> Lost &amp; found board
           </div>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Post sightings and reunite animals faster.</p>
+        </Link>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div className="relative">
+          <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            placeholder="Search by name, city, or area…"
+            className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A9D8F]/25 focus:border-[#2A9D8F]"
+          />
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            onClick={getLocation}
+            disabled={locating}
+            className={`flex items-center gap-1.5 text-xs font-medium border px-3 py-2 rounded-lg transition-all disabled:opacity-50 ${
+              location
+                ? "bg-[#E9F6F4] border-[#2A9D8F]/40 text-[#2A9D8F]"
+                : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300"
+            }`}
+          >
+            <Navigation className="w-3.5 h-3.5" />
+            {locating ? "Locating…" : location ? "Near me" : "Use location"}
+          </button>
+          {location && (
+            <div className="flex items-center gap-2 flex-1 min-w-[140px]">
+              <input type="range" min={5} max={100} value={searchRadius} onChange={e => setSearchRadius(Number(e.target.value))} className="flex-1 h-1" />
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium w-12 text-right">{searchRadius} km</span>
+            </div>
+          )}
+        </div>
+
+        <div className="flex gap-1.5 flex-wrap">
+          {ANIMAL_TYPES.map(t => {
+            const active = selectedType === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setSelectedType(active ? null : t.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                  active
+                    ? "bg-slate-900 dark:bg-white border-slate-900 dark:border-white text-white dark:text-slate-900"
+                    : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300"
+                }`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-16">
-        <h2 className="font-display text-3xl md:text-4xl">How it works</h2>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          <Step n={1} icon={Siren} title="Report" desc="Snap a photo, drop a location, describe what you see. No account needed." />
-          <Step n={2} icon={Activity} title="Track" desc="You get a private token. Follow every update as volunteers respond." />
-          <Step n={3} icon={PawPrint} title="Rescue" desc="Nearest NGO or trained volunteer is notified and takes over the case." />
-        </div>
-      </section>
+      <section className="flex flex-col gap-3">
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+          {ngos.length} result{ngos.length !== 1 ? "s" : ""}
+        </p>
 
-      <section className="bg-muted/50 border-y border-border">
-        <div className="mx-auto max-w-6xl px-4 py-16 grid gap-8 md:grid-cols-2 items-center">
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-widest text-primary">NGO directory</div>
-            <h2 className="mt-2 font-display text-3xl md:text-4xl">Find the right responder, fast.</h2>
-            <p className="mt-4 text-lg text-muted-foreground max-w-md leading-relaxed">
-              Search rescue organizations by species — from stray dogs to wildlife raptors — filter by city and see who to call.
-            </p>
-            <div className="mt-6 flex gap-3">
-              <Link to="/ngos"><Button variant="secondary" className="text-base font-semibold h-12 px-5"><MapPin className="mr-2 h-5 w-5" /> Browse NGOs</Button></Link>
-              <Link to="/first-aid"><Button variant="outline" className="text-base font-semibold h-12 px-5"><HeartPulse className="mr-2 h-5 w-5" /> First aid</Button></Link>
+        {ngos.length === 0 ? (
+          <div className="text-center py-16 flex flex-col items-center gap-3">
+            <div className="w-12 h-12 bg-slate-100 dark:bg-slate-800 rounded-lg flex items-center justify-center">
+              <Search className="w-5 h-5 text-slate-400 dark:text-slate-500" />
+            </div>
+            <div>
+              <p className="text-slate-600 dark:text-slate-300 font-medium text-sm">No organizations found</p>
+              <p className="text-slate-400 dark:text-slate-500 text-xs mt-1">Try a different search or broaden the radius</p>
             </div>
           </div>
-          <div className="rounded-xl border-2 border-border bg-card p-6 shadow-urgent">
-            <div className="flex items-center gap-3">
-              <Users className="h-10 w-10 text-primary shrink-0" />
-              <div>
-                <div className="font-display text-xl">Volunteer with us</div>
-                <div className="text-base text-muted-foreground">Sign in and get assigned to nearby cases in real time.</div>
-              </div>
-            </div>
-            <Link to="/auth" className="mt-4 inline-flex items-center text-base font-bold text-primary hover:underline">
-              Sign in as volunteer <ArrowRight className="ml-1 h-5 w-5" />
-            </Link>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {ngos.map((ngo, index) => (
+              <motion.div
+                key={ngo.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: Math.min(index * 0.02, 0.2) }}
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 flex flex-col gap-3 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+              >
+                <div className="flex justify-between items-start gap-2">
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate">{ngo.name}</h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
+                      <MapPin className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{[ngo.area, ngo.city].filter(Boolean).join(", ") || "—"}</span>
+                    </p>
+                  </div>
+                  {typeof ngo.distance_km === "number" && (
+                    <span className="text-[10px] font-semibold text-[#2A9D8F] bg-[#E9F6F4] px-2 py-0.5 rounded shrink-0">
+                      {ngo.distance_km.toFixed(1)} km
+                    </span>
+                  )}
+                </div>
+                {ngo.species_supported && ngo.species_supported.length > 0 && (
+                  <div className="flex gap-1 flex-wrap">
+                    {ngo.species_supported.slice(0, 4).map(s => (
+                      <span key={s} className="text-[10px] uppercase tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded font-medium">
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {ngo.phone ? (
+                  <a href={`tel:${ngo.phone}`} className="flex items-center justify-center gap-1.5 bg-[#2A9D8F] hover:bg-[#24877B] text-white text-xs font-medium py-2 rounded-lg transition-colors">
+                    <Phone className="w-3.5 h-3.5" /> Call
+                  </a>
+                ) : (
+                  <div className="text-[11px] text-slate-400 text-center py-2">No phone listed</div>
+                )}
+              </motion.div>
+            ))}
           </div>
-        </div>
+        )}
       </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-16">
-        <div className="rounded-2xl bg-emergency text-primary-foreground p-8 md:p-12 shadow-urgent relative overflow-hidden">
-          <h2 className="font-display text-3xl md:text-4xl max-w-2xl">See an animal in distress right now?</h2>
-          <p className="mt-3 max-w-xl text-lg text-primary-foreground/95">Reporting takes under 60 seconds. You don't need an account.</p>
-          <Link to="/report">
-            <Button size="lg" className="mt-6 bg-secondary text-secondary-foreground hover:opacity-90 text-lg font-bold h-14 px-8">
-              <Siren className="mr-2 h-6 w-6" /> Start a report
-            </Button>
-          </Link>
-        </div>
-      </section>
-    </>
-  );
-}
-
-function Stat({ label, value, accent }: { label: string; value: number; accent?: boolean }) {
-  return (
-    <div>
-      <div className={`font-display text-4xl md:text-5xl ${accent ? "text-primary" : ""}`}>{value}</div>
-      <div className="mt-2 text-sm font-semibold uppercase tracking-wider text-secondary-foreground/80">{label}</div>
-    </div>
-  );
-}
-
-function Step({ n, icon: Icon, title, desc }: { n: number; icon: React.ComponentType<{ className?: string }>; title: string; desc: string }) {
-  return (
-    <div className="rounded-xl border-2 border-border bg-card p-7">
-      <div className="flex items-center gap-3">
-        <span className="grid h-12 w-12 place-items-center rounded-md bg-primary/10 text-primary font-display text-xl">{n}</span>
-        <Icon className="h-6 w-6 text-primary" />
-      </div>
-      <div className="mt-4 font-display text-2xl">{title}</div>
-      <p className="mt-2 text-base text-muted-foreground leading-relaxed">{desc}</p>
-    </div>
+    </motion.div>
   );
 }
