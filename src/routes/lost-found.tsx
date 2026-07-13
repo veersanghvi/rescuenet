@@ -14,7 +14,7 @@ import { SPECIES } from "@/lib/rescue-data";
 import { uploadCasePhoto } from "@/lib/photos";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
-import { Plus, MapPin, Search } from "lucide-react";
+import { Plus, MapPin, Search, Phone } from "lucide-react";
 import { z } from "zod";
 
 const lfQuery = queryOptions({
@@ -43,6 +43,9 @@ const schema = z.object({
   description: z.string().trim().min(5).max(1000),
   location_text: z.string().trim().min(3).max(300),
   contact: z.string().trim().min(3).max(100),
+  contact_name: z.string().trim().max(100).optional().or(z.literal("")),
+  contact_phone: z.string().trim().max(30).optional().or(z.literal("")),
+  last_seen_at: z.string().optional().or(z.literal("")),
 });
 
 function LostFound() {
@@ -60,11 +63,22 @@ function LostFound() {
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    const parsed = schema.safeParse(Object.fromEntries(fd));
+    const raw = Object.fromEntries(fd);
+    const parsed = schema.safeParse(raw);
     if (!parsed.success) return toast.error(parsed.error.issues[0].message);
     let photo_url: string | null = null;
     if (file) photo_url = await uploadCasePhoto(file);
-    const { error } = await supabase.from("lost_found").insert({ ...parsed.data, photo_url });
+    const { error } = await supabase.from("lost_found").insert({
+      post_type: parsed.data.post_type,
+      species: parsed.data.species,
+      description: parsed.data.description,
+      location_text: parsed.data.location_text,
+      contact: parsed.data.contact,
+      contact_name: parsed.data.contact_name || null,
+      contact_phone: parsed.data.contact_phone || null,
+      last_seen_at: parsed.data.last_seen_at ? new Date(parsed.data.last_seen_at).toISOString() : null,
+      photo_url,
+    });
     if (error) return toast.error(error.message);
     toast.success("Post created");
     setOpen(false);
@@ -83,7 +97,7 @@ function LostFound() {
           <DialogTrigger asChild>
             <Button className="bg-primary text-primary-foreground shadow-urgent"><Plus className="mr-2 h-4 w-4" />New post</Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>Post a lost or found animal</DialogTitle></DialogHeader>
             <form onSubmit={submit} className="space-y-4">
               <div className="grid gap-3 md:grid-cols-2">
@@ -107,14 +121,30 @@ function LostFound() {
               </div>
               <div>
                 <Label>Description</Label>
-                <Textarea name="description" rows={3} required placeholder="Breed, color, distinctive markings, when last seen" className="mt-2" />
+                <Textarea name="description" rows={3} required placeholder="Breed, color, distinctive markings, collar, microchip" className="mt-2" />
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <div>
+                  <Label>Location</Label>
+                  <Input name="location_text" required placeholder="Area, neighborhood, city" className="mt-2" />
+                </div>
+                <div>
+                  <Label>Last seen</Label>
+                  <Input name="last_seen_at" type="datetime-local" className="mt-2" />
+                </div>
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <div>
+                  <Label>Your name</Label>
+                  <Input name="contact_name" placeholder="Optional" className="mt-2" />
+                </div>
+                <div>
+                  <Label>Phone</Label>
+                  <Input name="contact_phone" placeholder="e.g. +91 98…" className="mt-2" />
+                </div>
               </div>
               <div>
-                <Label>Location</Label>
-                <Input name="location_text" required placeholder="Area, neighborhood, city" className="mt-2" />
-              </div>
-              <div>
-                <Label>Contact</Label>
+                <Label>Best contact (shown publicly)</Label>
                 <Input name="contact" required placeholder="Phone or email" className="mt-2" />
               </div>
               <div>
@@ -159,7 +189,15 @@ function LostFound() {
                 <div className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
                   <MapPin className="h-3 w-3" />{p.location_text}
                 </div>
-                <div className="mt-1 text-xs text-muted-foreground">{formatDistanceToNow(new Date(p.created_at), { addSuffix: true })} · {p.status}</div>
+                {p.contact_phone && (
+                  <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                    <Phone className="h-3 w-3" />{p.contact_phone}
+                  </div>
+                )}
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {formatDistanceToNow(new Date(p.created_at), { addSuffix: true })} · {p.status}
+                  {p.last_seen_at && ` · seen ${formatDistanceToNow(new Date(p.last_seen_at), { addSuffix: true })}`}
+                </div>
               </Link>
             ))}
           </div>
