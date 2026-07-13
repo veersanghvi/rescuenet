@@ -70,16 +70,18 @@ function CaseDetail() {
     const new_status = String(fd.get("status") || "");
     if (!message) return toast.error("Add a message");
     const { data: u } = await supabase.auth.getUser();
+    type Status = "reported" | "assigned" | "in_progress" | "rescued" | "closed" | "cancelled";
+    const st = new_status ? (new_status as Status) : null;
     const { error } = await supabase.from("case_updates").insert({
       case_id: id,
       message,
-      new_status: new_status ? new_status : null,
+      new_status: st,
       author_id: u.user?.id,
       author_name: u.user?.email ?? null,
     });
     if (error) return toast.error(error.message);
-    if (new_status) {
-      await supabase.from("cases").update({ status: new_status }).eq("id", id);
+    if (st) {
+      await supabase.from("cases").update({ status: st }).eq("id", id);
     }
     (e.target as HTMLFormElement).reset();
     toast.success("Update posted");
