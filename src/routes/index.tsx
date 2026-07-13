@@ -240,7 +240,7 @@ function Home() {
                 </div>
                 {ngo.species_support && ngo.species_support.length > 0 && (
                   <div className="flex gap-1 flex-wrap">
-                    {ngo.species_support.slice(0, 4).map(s => (
+                    {ngo.species_support.slice(0, 4).map((s: string) => (
                       <span key={s} className="text-[10px] uppercase tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded font-medium">
                         {s}
                       </span>
