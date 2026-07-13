@@ -123,21 +123,21 @@ function Home() {
 function Stat({ label, value, accent }: { label: string; value: number; accent?: boolean }) {
   return (
     <div>
-      <div className={`font-display text-3xl md:text-4xl ${accent ? "text-primary" : ""}`}>{value}</div>
-      <div className="mt-1 text-xs uppercase tracking-wider text-secondary-foreground/60">{label}</div>
+      <div className={`font-display text-4xl md:text-5xl ${accent ? "text-primary" : ""}`}>{value}</div>
+      <div className="mt-2 text-sm font-semibold uppercase tracking-wider text-secondary-foreground/80">{label}</div>
     </div>
   );
 }
 
 function Step({ n, icon: Icon, title, desc }: { n: number; icon: React.ComponentType<{ className?: string }>; title: string; desc: string }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-6">
+    <div className="rounded-xl border-2 border-border bg-card p-7">
       <div className="flex items-center gap-3">
-        <span className="grid h-10 w-10 place-items-center rounded-md bg-primary/10 text-primary font-display text-lg">{n}</span>
-        <Icon className="h-5 w-5 text-primary" />
+        <span className="grid h-12 w-12 place-items-center rounded-md bg-primary/10 text-primary font-display text-xl">{n}</span>
+        <Icon className="h-6 w-6 text-primary" />
       </div>
-      <div className="mt-4 font-display text-xl">{title}</div>
-      <p className="mt-2 text-sm text-muted-foreground">{desc}</p>
+      <div className="mt-4 font-display text-2xl">{title}</div>
+      <p className="mt-2 text-base text-muted-foreground leading-relaxed">{desc}</p>
     </div>
   );
 }
