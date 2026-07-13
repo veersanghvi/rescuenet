@@ -61,21 +61,23 @@ export function SiteHeader() {
         </button>
       </div>
       {open && (
-        <div className="md:hidden border-t border-border bg-background">
-          <div className="mx-auto max-w-6xl px-4 py-3 flex flex-col gap-3">
+        <div className="md:hidden border-t-2 border-border bg-background">
+          <div className="mx-auto max-w-6xl px-4 py-4 flex flex-col gap-4">
             {NAV.map((n) => (
-              <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className="text-sm font-medium">
+              <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className="text-lg font-semibold py-2">
                 {n.label}
               </Link>
             ))}
-            <Link to="/track" onClick={() => setOpen(false)} className="text-sm">Track case</Link>
+            <Link to="/track" onClick={() => setOpen(false)} className="text-lg font-semibold py-2">Track case</Link>
             {email ? (
-              <Link to="/dashboard" onClick={() => setOpen(false)} className="text-sm">Dashboard</Link>
+              <Link to="/dashboard" onClick={() => setOpen(false)} className="text-lg font-semibold py-2">Dashboard</Link>
             ) : (
-              <Link to="/auth" onClick={() => setOpen(false)} className="text-sm">Sign in</Link>
+              <Link to="/auth" onClick={() => setOpen(false)} className="text-lg font-semibold py-2">Sign in</Link>
             )}
             <Link to="/report" onClick={() => setOpen(false)}>
-              <Button className="w-full bg-primary text-primary-foreground">Report rescue</Button>
+              <Button className="w-full bg-primary text-primary-foreground text-lg font-bold h-14">
+                <Siren className="mr-2 h-5 w-5" /> Report rescue
+              </Button>
             </Link>
           </div>
         </div>
