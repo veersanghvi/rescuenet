@@ -17,8 +17,8 @@ type Ngo = {
   id: string;
   name: string;
   city: string | null;
-  area: string | null;
-  species_supported: string[] | null;
+  address: string | null;
+  species_support: string[] | null;
   phone: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -30,7 +30,7 @@ const ngosQuery = queryOptions({
   queryFn: async () => {
     const { data } = await supabase
       .from("ngos")
-      .select("id, name, city, area, species_supported, phone, latitude, longitude")
+      .select("id, name, city, address, species_support, phone, latitude, longitude")
       .limit(60);
     return (data ?? []) as Ngo[];
   },
