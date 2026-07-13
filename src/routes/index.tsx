@@ -38,24 +38,24 @@ function Home() {
       <section className="relative overflow-hidden bg-secondary text-secondary-foreground">
         <div className="absolute inset-0 opacity-10 stripe-warning" />
         <div className="relative mx-auto max-w-6xl px-4 py-20 md:py-28">
-          <div className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-primary">
-            <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-1.5 text-sm font-bold uppercase tracking-widest text-primary">
+            <span className="h-2.5 w-2.5 rounded-full bg-primary animate-pulse" />
             Emergency response network
           </div>
           <h1 className="mt-6 font-display text-5xl md:text-7xl leading-[0.95] max-w-3xl">
             When an animal needs help, <span className="text-primary">every second counts.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-lg text-secondary-foreground/80">
-            Report an emergency in under a minute. Track the rescue with a private token. Coordinate with volunteers and NGOs nearby.
+          <p className="mt-6 max-w-2xl text-xl md:text-2xl text-secondary-foreground/95 leading-relaxed">
+            Report an emergency in under a minute. Track the rescue with a private code. Coordinate with volunteers and NGOs nearby.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-8 flex flex-wrap gap-4">
             <Link to="/report">
-              <Button size="lg" className="bg-primary text-primary-foreground hover:opacity-90 shadow-urgent text-base h-12 px-6">
-                <Siren className="mr-2 h-5 w-5" /> Report rescue now
+              <Button size="lg" className="bg-primary text-primary-foreground hover:opacity-90 shadow-urgent text-lg font-bold h-14 px-8">
+                <Siren className="mr-2 h-6 w-6" /> Report rescue now
               </Button>
             </Link>
             <Link to="/track">
-              <Button size="lg" variant="outline" className="border-secondary-foreground/30 text-secondary-foreground hover:bg-secondary-foreground/10 h-12 px-6">
+              <Button size="lg" variant="outline" className="border-2 border-secondary-foreground/40 text-secondary-foreground hover:bg-secondary-foreground/10 text-lg font-bold h-14 px-8">
                 Track a case
               </Button>
             </Link>
