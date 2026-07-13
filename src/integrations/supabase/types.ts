@@ -14,16 +14,249 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      case_updates: {
+        Row: {
+          author_id: string | null
+          author_name: string | null
+          case_id: string
+          created_at: string
+          id: string
+          message: string
+          new_status: Database["public"]["Enums"]["case_status"] | null
+        }
+        Insert: {
+          author_id?: string | null
+          author_name?: string | null
+          case_id: string
+          created_at?: string
+          id?: string
+          message: string
+          new_status?: Database["public"]["Enums"]["case_status"] | null
+        }
+        Update: {
+          author_id?: string | null
+          author_name?: string | null
+          case_id?: string
+          created_at?: string
+          id?: string
+          message?: string
+          new_status?: Database["public"]["Enums"]["case_status"] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_updates_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cases: {
+        Row: {
+          assigned_to: string | null
+          created_at: string
+          description: string
+          id: string
+          latitude: number | null
+          location_text: string
+          longitude: number | null
+          photo_url: string | null
+          priority: Database["public"]["Enums"]["case_priority"]
+          reporter_contact: string | null
+          reporter_name: string | null
+          reporter_token: string
+          species: string
+          status: Database["public"]["Enums"]["case_status"]
+          updated_at: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          created_at?: string
+          description: string
+          id?: string
+          latitude?: number | null
+          location_text: string
+          longitude?: number | null
+          photo_url?: string | null
+          priority?: Database["public"]["Enums"]["case_priority"]
+          reporter_contact?: string | null
+          reporter_name?: string | null
+          reporter_token?: string
+          species: string
+          status?: Database["public"]["Enums"]["case_status"]
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          latitude?: number | null
+          location_text?: string
+          longitude?: number | null
+          photo_url?: string | null
+          priority?: Database["public"]["Enums"]["case_priority"]
+          reporter_contact?: string | null
+          reporter_name?: string | null
+          reporter_token?: string
+          species?: string
+          status?: Database["public"]["Enums"]["case_status"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      lost_found: {
+        Row: {
+          contact: string
+          created_at: string
+          description: string
+          id: string
+          location_text: string
+          photo_url: string | null
+          post_token: string
+          post_type: Database["public"]["Enums"]["lf_type"]
+          species: string
+          status: Database["public"]["Enums"]["lf_status"]
+        }
+        Insert: {
+          contact: string
+          created_at?: string
+          description: string
+          id?: string
+          location_text: string
+          photo_url?: string | null
+          post_token?: string
+          post_type: Database["public"]["Enums"]["lf_type"]
+          species: string
+          status?: Database["public"]["Enums"]["lf_status"]
+        }
+        Update: {
+          contact?: string
+          created_at?: string
+          description?: string
+          id?: string
+          location_text?: string
+          photo_url?: string | null
+          post_token?: string
+          post_type?: Database["public"]["Enums"]["lf_type"]
+          species?: string
+          status?: Database["public"]["Enums"]["lf_status"]
+        }
+        Relationships: []
+      }
+      ngos: {
+        Row: {
+          address: string | null
+          city: string
+          created_at: string
+          description: string | null
+          email: string | null
+          hours: string | null
+          id: string
+          latitude: number | null
+          longitude: number | null
+          name: string
+          phone: string | null
+          species_support: string[]
+          website: string | null
+        }
+        Insert: {
+          address?: string | null
+          city: string
+          created_at?: string
+          description?: string | null
+          email?: string | null
+          hours?: string | null
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          name: string
+          phone?: string | null
+          species_support?: string[]
+          website?: string | null
+        }
+        Update: {
+          address?: string | null
+          city?: string
+          created_at?: string
+          description?: string | null
+          email?: string | null
+          hours?: string | null
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          name?: string
+          phone?: string | null
+          species_support?: string[]
+          website?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          id: string
+          phone: string | null
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          id: string
+          phone?: string | null
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          phone?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "volunteer" | "user"
+      case_priority: "low" | "medium" | "high" | "critical"
+      case_status:
+        | "reported"
+        | "assigned"
+        | "in_progress"
+        | "rescued"
+        | "closed"
+        | "cancelled"
+      lf_status: "open" | "reunited" | "closed"
+      lf_type: "lost" | "found"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +383,19 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "volunteer", "user"],
+      case_priority: ["low", "medium", "high", "critical"],
+      case_status: [
+        "reported",
+        "assigned",
+        "in_progress",
+        "rescued",
+        "closed",
+        "cancelled",
+      ],
+      lf_status: ["open", "reunited", "closed"],
+      lf_type: ["lost", "found"],
+    },
   },
 } as const
