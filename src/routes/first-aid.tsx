@@ -16,7 +16,7 @@ export const Route = createFileRoute("/first-aid")({
 
 function FirstAid() {
   const [species, setSpecies] = useState<string>(SPECIES[0] ?? "Dog");
-  const guide = (FIRST_AID as any)[species] ?? null;
+  const guide = FIRST_AID.find(g => g.species === species) ?? null;
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-6 max-w-3xl w-full mx-auto">
