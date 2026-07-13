@@ -79,7 +79,7 @@ function Report() {
       const dataUrl = await fileToDataUrl(file);
       const res = await triage({ data: { photoDataUrl: dataUrl, notes: description } });
       setAiResult(res);
-      if (SPECIES.includes(res.species)) setSpecies(res.species);
+      if ((SPECIES as readonly string[]).includes(res.species)) setSpecies(res.species);
       const sevMap: Record<string, "low"|"medium"|"high"|"critical"> = {
         low: "low", medium: "medium", high: "high", critical: "critical"
       };
