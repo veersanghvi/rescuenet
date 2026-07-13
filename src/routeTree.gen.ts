@@ -11,8 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as ReportRouteImport } from './routes/report'
+import { Route as NgosRouteImport } from './routes/ngos'
+import { Route as LostFoundRouteImport } from './routes/lost-found'
+import { Route as FirstAidRouteImport } from './routes/first-aid'
 import { Route as CasesRouteImport } from './routes/cases'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as LostFoundTokenRouteImport } from './routes/lost-found.$token'
 import { Route as CasesIdRouteImport } from './routes/cases.$id'
 
 const TrackRoute = TrackRouteImport.update({
@@ -25,15 +30,40 @@ const ReportRoute = ReportRouteImport.update({
   path: '/report',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NgosRoute = NgosRouteImport.update({
+  id: '/ngos',
+  path: '/ngos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LostFoundRoute = LostFoundRouteImport.update({
+  id: '/lost-found',
+  path: '/lost-found',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FirstAidRoute = FirstAidRouteImport.update({
+  id: '/first-aid',
+  path: '/first-aid',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CasesRoute = CasesRouteImport.update({
   id: '/cases',
   path: '/cases',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const LostFoundTokenRoute = LostFoundTokenRouteImport.update({
+  id: '/$token',
+  path: '/$token',
+  getParentRoute: () => LostFoundRoute,
 } as any)
 const CasesIdRoute = CasesIdRouteImport.update({
   id: '/$id',
@@ -43,37 +73,87 @@ const CasesIdRoute = CasesIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/cases': typeof CasesRouteWithChildren
+  '/first-aid': typeof FirstAidRoute
+  '/lost-found': typeof LostFoundRouteWithChildren
+  '/ngos': typeof NgosRoute
   '/report': typeof ReportRoute
   '/track': typeof TrackRoute
   '/cases/$id': typeof CasesIdRoute
+  '/lost-found/$token': typeof LostFoundTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/cases': typeof CasesRouteWithChildren
+  '/first-aid': typeof FirstAidRoute
+  '/lost-found': typeof LostFoundRouteWithChildren
+  '/ngos': typeof NgosRoute
   '/report': typeof ReportRoute
   '/track': typeof TrackRoute
   '/cases/$id': typeof CasesIdRoute
+  '/lost-found/$token': typeof LostFoundTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/cases': typeof CasesRouteWithChildren
+  '/first-aid': typeof FirstAidRoute
+  '/lost-found': typeof LostFoundRouteWithChildren
+  '/ngos': typeof NgosRoute
   '/report': typeof ReportRoute
   '/track': typeof TrackRoute
   '/cases/$id': typeof CasesIdRoute
+  '/lost-found/$token': typeof LostFoundTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/cases' | '/report' | '/track' | '/cases/$id'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/cases'
+    | '/first-aid'
+    | '/lost-found'
+    | '/ngos'
+    | '/report'
+    | '/track'
+    | '/cases/$id'
+    | '/lost-found/$token'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/cases' | '/report' | '/track' | '/cases/$id'
-  id: '__root__' | '/' | '/cases' | '/report' | '/track' | '/cases/$id'
+  to:
+    | '/'
+    | '/auth'
+    | '/cases'
+    | '/first-aid'
+    | '/lost-found'
+    | '/ngos'
+    | '/report'
+    | '/track'
+    | '/cases/$id'
+    | '/lost-found/$token'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth'
+    | '/cases'
+    | '/first-aid'
+    | '/lost-found'
+    | '/ngos'
+    | '/report'
+    | '/track'
+    | '/cases/$id'
+    | '/lost-found/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRoute
   CasesRoute: typeof CasesRouteWithChildren
+  FirstAidRoute: typeof FirstAidRoute
+  LostFoundRoute: typeof LostFoundRouteWithChildren
+  NgosRoute: typeof NgosRoute
   ReportRoute: typeof ReportRoute
   TrackRoute: typeof TrackRoute
 }
@@ -94,11 +174,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ngos': {
+      id: '/ngos'
+      path: '/ngos'
+      fullPath: '/ngos'
+      preLoaderRoute: typeof NgosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lost-found': {
+      id: '/lost-found'
+      path: '/lost-found'
+      fullPath: '/lost-found'
+      preLoaderRoute: typeof LostFoundRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/first-aid': {
+      id: '/first-aid'
+      path: '/first-aid'
+      fullPath: '/first-aid'
+      preLoaderRoute: typeof FirstAidRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cases': {
       id: '/cases'
       path: '/cases'
       fullPath: '/cases'
       preLoaderRoute: typeof CasesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -107,6 +215,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/lost-found/$token': {
+      id: '/lost-found/$token'
+      path: '/$token'
+      fullPath: '/lost-found/$token'
+      preLoaderRoute: typeof LostFoundTokenRouteImport
+      parentRoute: typeof LostFoundRoute
     }
     '/cases/$id': {
       id: '/cases/$id'
@@ -128,9 +243,25 @@ const CasesRouteChildren: CasesRouteChildren = {
 
 const CasesRouteWithChildren = CasesRoute._addFileChildren(CasesRouteChildren)
 
+interface LostFoundRouteChildren {
+  LostFoundTokenRoute: typeof LostFoundTokenRoute
+}
+
+const LostFoundRouteChildren: LostFoundRouteChildren = {
+  LostFoundTokenRoute: LostFoundTokenRoute,
+}
+
+const LostFoundRouteWithChildren = LostFoundRoute._addFileChildren(
+  LostFoundRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRoute: AuthRoute,
   CasesRoute: CasesRouteWithChildren,
+  FirstAidRoute: FirstAidRoute,
+  LostFoundRoute: LostFoundRouteWithChildren,
+  NgosRoute: NgosRoute,
   ReportRoute: ReportRoute,
   TrackRoute: TrackRoute,
 }
