@@ -74,11 +74,11 @@ function Home() {
     ngos = ngos.filter(n =>
       (n.name?.toLowerCase().includes(debounced)) ||
       (n.city?.toLowerCase().includes(debounced)) ||
-      (n.area?.toLowerCase().includes(debounced))
+      (n.address?.toLowerCase().includes(debounced))
     );
   }
   if (selectedType) {
-    ngos = ngos.filter(n => n.species_supported?.some(s => s.toLowerCase().includes(selectedType.toLowerCase())));
+    ngos = ngos.filter(n => n.species_support?.some(s => s.toLowerCase().includes(selectedType.toLowerCase())));
   }
   if (location) {
     ngos = ngos
@@ -229,7 +229,7 @@ function Home() {
                     <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate">{ngo.name}</h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
                       <MapPin className="w-3 h-3 shrink-0" />
-                      <span className="truncate">{[ngo.area, ngo.city].filter(Boolean).join(", ") || "—"}</span>
+                      <span className="truncate">{[ngo.address, ngo.city].filter(Boolean).join(", ") || "—"}</span>
                     </p>
                   </div>
                   {typeof ngo.distance_km === "number" && (
@@ -238,9 +238,9 @@ function Home() {
                     </span>
                   )}
                 </div>
-                {ngo.species_supported && ngo.species_supported.length > 0 && (
+                {ngo.species_support && ngo.species_support.length > 0 && (
                   <div className="flex gap-1 flex-wrap">
-                    {ngo.species_supported.slice(0, 4).map(s => (
+                    {ngo.species_support.slice(0, 4).map(s => (
                       <span key={s} className="text-[10px] uppercase tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded font-medium">
                         {s}
                       </span>
