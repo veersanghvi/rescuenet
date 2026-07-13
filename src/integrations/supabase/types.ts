@@ -168,6 +168,7 @@ export type Database = {
           name: string
           phone: string | null
           species_support: string[]
+          verified: boolean
           website: string | null
         }
         Insert: {
@@ -183,6 +184,7 @@ export type Database = {
           name: string
           phone?: string | null
           species_support?: string[]
+          verified?: boolean
           website?: string | null
         }
         Update: {
@@ -198,6 +200,7 @@ export type Database = {
           name?: string
           phone?: string | null
           species_support?: string[]
+          verified?: boolean
           website?: string | null
         }
         Relationships: []
