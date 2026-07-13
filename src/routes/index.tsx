@@ -78,7 +78,7 @@ function Home() {
     );
   }
   if (selectedType) {
-    ngos = ngos.filter(n => n.species_support?.some(s => s.toLowerCase().includes(selectedType.toLowerCase())));
+    ngos = ngos.filter(n => n.species_support?.some((s: string) => s.toLowerCase().includes(selectedType.toLowerCase())));
   }
   if (location) {
     ngos = ngos
