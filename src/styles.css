@@ -57,7 +57,7 @@
   --secondary: oklch(0.15 0.02 260);           /* near-black */
   --secondary-foreground: oklch(1 0 0);
   --muted: oklch(0.96 0.005 260);
-  --muted-foreground: oklch(0.45 0.02 260);
+  --muted-foreground: oklch(0.32 0.02 260);
   --accent: oklch(0.76 0.17 70);               /* amber */
   --accent-foreground: oklch(0.15 0.02 260);
   --destructive: oklch(0.58 0.22 27);
@@ -107,15 +107,20 @@
 
 @layer base {
   * { border-color: var(--color-border); }
+  html { font-size: 17px; }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
   }
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
     letter-spacing: -0.01em;
   }
+  p { line-height: 1.65; }
+  :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 }
 
 @utility bg-emergency {
