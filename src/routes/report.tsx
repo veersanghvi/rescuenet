@@ -4,19 +4,15 @@ import { useServerFn } from "@tanstack/react-start";
 import { motion } from "framer-motion";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { SPECIES } from "@/lib/rescue-data";
 import { uploadCasePhoto } from "@/lib/photos";
 import { compressImage, fileToDataUrl } from "@/lib/photo-compress";
 import { triageFromPhoto, type TriageResult } from "@/lib/triage.functions";
-import { Siren, MapPin, Loader2, CheckCircle2, Copy, HeartPulse, Sparkles, Share2, MessageCircle } from "lucide-react";
+import { Siren, MapPin, Loader2, CheckCircle2, Copy, HeartPulse, Sparkles, Share2, MessageCircle, Navigation } from "lucide-react";
+import { useLocation } from "@/lib/location-context";
 
-const RescueMap = lazy(() => import("@/components/rescue-map").then(m => ({ default: m.RescueMap })));
+const RescueMap = lazy(() => import("@/components/rescue-map").then((m) => ({ default: m.RescueMap })));
 
 const schema = z.object({
   species: z.string().min(1),
@@ -31,7 +27,7 @@ export const Route = createFileRoute("/report")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Report a rescue — Rescuenet" },
+      { title: "Report a rescue — rescuenear.me" },
       { name: "description", content: "Report an injured or stranded animal in under a minute. AI triage from your photo." },
     ],
   }),
@@ -41,28 +37,38 @@ export const Route = createFileRoute("/report")({
 function Report() {
   const nav = useNavigate();
   const triage = useServerFn(triageFromPhoto);
+  const { loc, request, status: locStatus } = useLocation();
+
   const [loading, setLoading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationText, setLocationText] = useState("");
   const [submitted, setSubmitted] = useState<{ id: string; token: string } | null>(null);
   const [mounted, setMounted] = useState(false);
   const [species, setSpecies] = useState("Dog");
-  const [priority, setPriority] = useState<"low"|"medium"|"high"|"critical">("medium");
+  const [priority, setPriority] = useState<"low" | "medium" | "high" | "critical">("medium");
   const [description, setDescription] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
   const [aiResult, setAiResult] = useState<TriageResult | null>(null);
 
   useEffect(() => setMounted(true), []);
 
-  const getLocation = () => {
-    if (!navigator.geolocation) return toast.error("Geolocation not supported");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        toast.success("Location captured");
-      },
-      () => toast.error("Couldn't get GPS — tap the map to set the pin"),
-    );
+  // Auto-fill coords from global location once
+  useEffect(() => {
+    if (!coords && loc) {
+      setCoords({ lat: loc.lat, lng: loc.lng });
+      if (!locationText && loc.label) setLocationText(loc.label);
+    }
+  }, [loc, coords, locationText]);
+
+  const useMyLocation = () => {
+    if (loc) {
+      setCoords({ lat: loc.lat, lng: loc.lng });
+      if (loc.label && !locationText) setLocationText(loc.label);
+      toast.success("Location captured");
+    } else {
+      request();
+    }
   };
 
   const handleFile = async (f: File | null) => {
@@ -80,12 +86,12 @@ function Report() {
       const res = await triage({ data: { photoDataUrl: dataUrl, notes: description } });
       setAiResult(res);
       if ((SPECIES as readonly string[]).includes(res.species)) setSpecies(res.species);
-      const sevMap: Record<string, "low"|"medium"|"high"|"critical"> = {
-        low: "low", medium: "medium", high: "high", critical: "critical"
+      const sevMap: Record<string, "low" | "medium" | "high" | "critical"> = {
+        low: "low", medium: "medium", high: "high", critical: "critical",
       };
       setPriority(sevMap[res.severity]);
       const prefill = `${res.condition_summary}\n\nSuggested actions:\n- ${res.suggested_actions.join("\n- ")}`;
-      setDescription(d => d.length < 20 ? prefill : d);
+      setDescription((d) => (d.length < 20 ? prefill : d));
       toast.success("AI triage complete");
     } catch (e) {
       console.error(e);
@@ -143,159 +149,206 @@ function Report() {
     const trackUrl = `${window.location.origin}/cases/${submitted.id}?token=${submitted.token}`;
     const shareText = `I just reported an animal rescue case. Track live status here: ${trackUrl}`;
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mx-auto max-w-md px-4 py-14 flex flex-col items-center gap-6"
-      >
-        <div className="w-14 h-14 rounded-full bg-success/15 text-success grid place-items-center">
-          <CheckCircle2 className="h-7 w-7" />
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="max-w-xl mx-auto py-12">
+        <div className="border-t-4 border-foreground pt-3">
+          <div className="eyebrow">Confirmation · Filed</div>
+          <h1 className="font-serif text-5xl md:text-6xl mt-1">Case submitted.</h1>
+          <p className="text-sm text-muted-foreground mt-2">
+            Save this code. It's how you'll track your case privately.
+          </p>
         </div>
-        <div className="text-center">
-          <h1 className="font-display text-2xl">Case submitted</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Save your tracking code — updates arrive live.</p>
-        </div>
-        <div className="w-full rounded-lg border border-border bg-card p-4 flex items-center justify-between gap-3">
+        <div className="mt-6 border border-foreground p-4 flex items-center justify-between gap-3 bg-card">
           <div className="min-w-0">
-            <div className="text-xs uppercase tracking-wider text-muted-foreground">Tracking code</div>
-            <div className="font-mono font-bold truncate">{submitted.token}</div>
+            <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Tracking code</div>
+            <div className="font-mono font-bold text-lg truncate">{submitted.token}</div>
           </div>
-          <Button variant="outline" size="icon" onClick={() => { navigator.clipboard.writeText(submitted.token); toast.success("Copied"); }}>
+          <button
+            onClick={() => { navigator.clipboard.writeText(submitted.token); toast.success("Copied"); }}
+            className="border border-foreground px-3 py-2 hover:bg-foreground hover:text-background"
+          >
             <Copy className="h-4 w-4" />
-          </Button>
+          </button>
         </div>
-        <div className="w-full grid gap-2">
-          <Button asChild className="w-full h-11 bg-[#25D366] text-white hover:bg-[#20b957]">
-            <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer">
-              <MessageCircle className="mr-2 h-4 w-4" /> Share on WhatsApp
-            </a>
-          </Button>
-          <Button variant="outline" className="w-full h-11" onClick={async () => {
-            if (navigator.share) { try { await navigator.share({ title: "Rescuenet case", text: shareText, url: trackUrl }); } catch {} }
-            else { navigator.clipboard.writeText(trackUrl); toast.success("Link copied"); }
-          }}>
-            <Share2 className="mr-2 h-4 w-4" /> Share tracking link
-          </Button>
-          <Button className="w-full bg-primary text-primary-foreground shadow-urgent h-11"
-            onClick={() => nav({ to: "/cases/$id", params: { id: submitted.id }, search: { token: submitted.token } })}>
-            Track my case
-          </Button>
-          <Button asChild variant="outline" className="w-full h-11">
-            <Link to="/first-aid"><HeartPulse className="mr-2 h-4 w-4" />What to do until help arrives</Link>
-          </Button>
-          <Button asChild variant="ghost" className="w-full"><Link to="/">Back to home</Link></Button>
+        <div className="mt-3 grid gap-2">
+          <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 bg-[#25D366] text-white px-4 py-3 font-mono text-xs uppercase tracking-widest">
+            <MessageCircle className="h-4 w-4" /> Share on WhatsApp
+          </a>
+          <button
+            onClick={async () => {
+              if (navigator.share) { try { await navigator.share({ title: "rescuenear.me case", text: shareText, url: trackUrl }); } catch {} }
+              else { navigator.clipboard.writeText(trackUrl); toast.success("Link copied"); }
+            }}
+            className="inline-flex items-center justify-center gap-2 border border-foreground px-4 py-3 font-mono text-xs uppercase tracking-widest hover:bg-foreground hover:text-background"
+          >
+            <Share2 className="h-4 w-4" /> Share tracking link
+          </button>
+          <button
+            onClick={() => nav({ to: "/cases/$id", params: { id: submitted.id }, search: { token: submitted.token } })}
+            className="inline-flex items-center justify-center gap-2 bg-[color:var(--color-primary)] text-white px-4 py-3 font-mono text-xs uppercase tracking-widest"
+          >
+            Track my case →
+          </button>
+          <Link to="/first-aid" className="inline-flex items-center justify-center gap-2 border border-foreground px-4 py-3 font-mono text-xs uppercase tracking-widest hover:bg-foreground hover:text-background">
+            <HeartPulse className="h-4 w-4" /> Until help arrives
+          </Link>
+        </div>
+        <div className="mt-6 flex items-center gap-2 text-[color:var(--color-success)]">
+          <CheckCircle2 className="h-4 w-4" /> <span className="font-mono text-xs uppercase tracking-widest">Filed and dispatched</span>
         </div>
       </motion.div>
     );
   }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto max-w-2xl px-4 py-10">
-      <div className="mb-6 flex items-center gap-3">
-        <span className="grid h-10 w-10 place-items-center rounded-md bg-primary text-primary-foreground">
-          <Siren className="h-5 w-5" />
-        </span>
-        <div>
-          <h1 className="font-display text-3xl">Report a rescue</h1>
-          <p className="text-sm text-muted-foreground">Under a minute. AI can triage from your photo.</p>
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl mx-auto">
+      {/* Masthead */}
+      <div className="border-t-4 border-foreground pt-3">
+        <div className="eyebrow flex items-center gap-2">
+          <span className="grid h-4 w-4 place-items-center bg-[color:var(--color-primary)] text-white">
+            <Siren className="h-2.5 w-2.5" />
+          </span>
+          Emergency Report Form · 45 seconds
         </div>
+        <h1 className="font-serif text-5xl md:text-6xl mt-1 leading-none">Report a rescue.</h1>
+        <p className="text-sm text-muted-foreground mt-2">Under a minute. AI can triage from your photo.</p>
       </div>
 
-      <form onSubmit={submit} className="space-y-5 rounded-xl border border-border bg-card p-6">
-        <div>
-          <Label htmlFor="photo">Photo (recommended — enables AI triage)</Label>
-          <Input id="photo" type="file" accept="image/*" capture="environment"
-            onChange={e => handleFile(e.target.files?.[0] ?? null)} className="mt-2" />
+      {/* Location banner */}
+      <div className={`mt-4 border ${loc ? "border-[color:var(--color-primary)]" : "border-dashed border-foreground/50"} p-3 flex items-center justify-between gap-3`}>
+        <div className="font-mono text-[11px] uppercase tracking-widest flex items-center gap-2 min-w-0">
+          <MapPin className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">
+            {loc ? `Anchored: ${loc.label ?? `${loc.lat.toFixed(3)}, ${loc.lng.toFixed(3)}`}` : locStatus === "denied" ? "Location denied" : "Location not set"}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={useMyLocation}
+          className="shrink-0 inline-flex items-center gap-1 border border-foreground px-2 py-1 font-mono text-[10px] uppercase tracking-widest hover:bg-foreground hover:text-background"
+        >
+          <Navigation className="w-3 h-3" /> {loc ? "Use in form" : "Enable GPS"}
+        </button>
+      </div>
+
+      <form onSubmit={submit} className="mt-6 border border-foreground bg-card p-6 space-y-5">
+        <Field label="Photo" hint="Recommended — enables AI triage">
+          <input
+            id="photo"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={(e) => handleFile(e.target.files?.[0] ?? null)}
+            className="w-full border border-foreground/40 px-2 py-2 font-mono text-xs"
+          />
           {file && (
-            <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-border p-3">
-              <div className="text-xs text-muted-foreground">
-                📎 {file.name} · {(file.size / 1024).toFixed(0)} KB (compressed)
+            <div className="mt-2 flex items-center justify-between gap-3 border border-foreground/40 p-3">
+              <div className="font-mono text-[11px] text-muted-foreground truncate">
+                {file.name} · {(file.size / 1024).toFixed(0)} KB
               </div>
-              <Button type="button" size="sm" variant="outline" onClick={runTriage} disabled={aiLoading}>
-                {aiLoading ? <><Loader2 className="mr-1 h-3 w-3 animate-spin" />Analyzing…</> : <><Sparkles className="mr-1 h-3 w-3" />AI triage</>}
-              </Button>
+              <button type="button" onClick={runTriage} disabled={aiLoading} className="inline-flex items-center gap-1 border border-foreground px-2 py-1 font-mono text-[10px] uppercase tracking-widest hover:bg-foreground hover:text-background disabled:opacity-50">
+                {aiLoading ? <><Loader2 className="h-3 w-3 animate-spin" /> Analyzing…</> : <><Sparkles className="h-3 w-3" /> AI triage</>}
+              </button>
             </div>
           )}
           {aiResult && (
-            <div className="mt-3 rounded-lg border border-secondary/40 bg-secondary/5 p-3 text-sm">
-              <div className="flex items-center gap-2 font-semibold text-secondary">
-                <Sparkles className="h-4 w-4" /> AI assessment
+            <div className="mt-3 border border-[color:var(--color-primary)]/60 p-3">
+              <div className="font-mono text-[10px] uppercase tracking-widest text-[color:var(--color-primary)] flex items-center gap-1">
+                <Sparkles className="h-3 w-3" /> AI assessment
               </div>
-              <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+              <div className="mt-2 grid grid-cols-2 gap-2 font-mono text-[11px]">
                 <div><span className="text-muted-foreground">Species:</span> <b>{aiResult.species}</b></div>
                 <div><span className="text-muted-foreground">Severity:</span> <b className="uppercase">{aiResult.severity}</b></div>
               </div>
               <p className="mt-2 text-sm">{aiResult.condition_summary}</p>
-              <p className="mt-2 text-xs text-muted-foreground">Fields prefilled — edit anything before submitting.</p>
+              <p className="mt-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Prefilled — edit anything before submitting.</p>
             </div>
           )}
-        </div>
+        </Field>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <Label>Species *</Label>
-            <Select value={species} onValueChange={setSpecies}>
-              <SelectTrigger className="mt-2"><SelectValue /></SelectTrigger>
-              <SelectContent>{SPECIES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label>Priority *</Label>
-            <Select value={priority} onValueChange={(v) => setPriority(v as any)}>
-              <SelectTrigger className="mt-2"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="low">Low</SelectItem>
-                <SelectItem value="medium">Medium</SelectItem>
-                <SelectItem value="high">High — needs help today</SelectItem>
-                <SelectItem value="critical">Critical — life-threatening</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <Field label="Species">
+            <select value={species} onChange={(e) => setSpecies(e.target.value)} className="w-full border border-foreground/40 px-2 py-2 font-mono text-sm bg-transparent">
+              {SPECIES.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </Field>
+          <Field label="Priority">
+            <select value={priority} onChange={(e) => setPriority(e.target.value as any)} className="w-full border border-foreground/40 px-2 py-2 font-mono text-sm bg-transparent">
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High — needs help today</option>
+              <option value="critical">Critical — life-threatening</option>
+            </select>
+          </Field>
         </div>
 
-        <div>
-          <Label htmlFor="description">What's happening? *</Label>
-          <Textarea id="description" value={description} onChange={e => setDescription(e.target.value)} rows={4}
-            placeholder="Injured, bleeding from left leg, unable to walk. Near the market entrance." className="mt-2" required />
-        </div>
+        <Field label="What's happening">
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows={4}
+            placeholder="Injured, bleeding from left leg, unable to walk. Near the market entrance."
+            className="w-full border border-foreground/40 px-2 py-2 text-sm bg-transparent"
+            required
+          />
+        </Field>
 
-        <div>
-          <Label>Pin the location *</Label>
-          <div className="mt-2 flex gap-2">
-            <Input name="location_text" placeholder="Street, landmark, city" required />
-            <Button type="button" variant="outline" onClick={getLocation} title="Use GPS">
+        <Field label="Pin the location">
+          <div className="flex gap-2">
+            <input
+              name="location_text"
+              value={locationText}
+              onChange={(e) => setLocationText(e.target.value)}
+              placeholder="Street, landmark, city"
+              required
+              className="flex-1 border border-foreground/40 px-2 py-2 text-sm bg-transparent"
+            />
+            <button type="button" onClick={useMyLocation} className="border border-foreground px-3 py-2 hover:bg-foreground hover:text-background" title="Use my GPS">
               <MapPin className="h-4 w-4" />
-            </Button>
+            </button>
           </div>
           <div className="mt-2">
             {mounted ? (
-              <Suspense fallback={<div className="h-[220px] rounded-lg border border-border bg-muted animate-pulse" />}>
+              <Suspense fallback={<div className="h-[220px] border border-foreground bg-muted animate-pulse" />}>
                 <RescueMap value={coords} onChange={setCoords} />
               </Suspense>
             ) : (
-              <div className="h-[220px] rounded-lg border border-border bg-muted" />
+              <div className="h-[220px] border border-foreground bg-muted" />
             )}
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {coords ? `GPS: ${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}` : "Tap the map to drop a pin, or hit the GPS button."}
+          <p className="mt-1 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+            {coords ? `GPS · ${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}` : "Tap the map to drop a pin, or hit the GPS button."}
           </p>
-        </div>
+        </Field>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <Label htmlFor="reporter_name">Your name (optional)</Label>
-            <Input id="reporter_name" name="reporter_name" maxLength={100} className="mt-2" />
-          </div>
-          <div>
-            <Label htmlFor="reporter_contact">Phone / email (optional)</Label>
-            <Input id="reporter_contact" name="reporter_contact" maxLength={100} className="mt-2" />
-          </div>
+          <Field label="Your name (optional)">
+            <input name="reporter_name" maxLength={100} className="w-full border border-foreground/40 px-2 py-2 text-sm bg-transparent" />
+          </Field>
+          <Field label="Phone / email (optional)">
+            <input name="reporter_contact" maxLength={100} className="w-full border border-foreground/40 px-2 py-2 text-sm bg-transparent" />
+          </Field>
         </div>
 
-        <Button type="submit" disabled={loading} className="w-full bg-primary text-primary-foreground shadow-urgent h-12 text-base">
-          {loading ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" />Submitting…</> : <><Siren className="mr-2 h-5 w-5" />Submit rescue case</>}
-        </Button>
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full bg-[color:var(--color-primary)] text-white py-3 font-mono text-sm uppercase tracking-widest inline-flex items-center justify-center gap-2 hover:opacity-95 disabled:opacity-60"
+        >
+          {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Submitting…</> : <><Siren className="h-4 w-4" /> Submit rescue case</>}
+        </button>
       </form>
     </motion.div>
+  );
+}
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <div className="flex items-baseline justify-between mb-1.5">
+        <span className="font-mono text-[10px] uppercase tracking-widest">{label}</span>
+        {hint && <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{hint}</span>}
+      </div>
+      {children}
+    </label>
   );
 }
