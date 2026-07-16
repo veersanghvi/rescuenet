@@ -64,8 +64,8 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
-// Force dark theme (Midnight Ops) before first paint.
-const THEME_SCRIPT = `document.documentElement.classList.add('dark');try{localStorage.setItem('theme','dark');}catch(e){}`;
+// Set theme before first paint from saved preference or system.
+const THEME_SCRIPT = `(function(){try{var s=localStorage.getItem('theme');var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=(s==='dark'||s==='light')?s:(m?'dark':'light');document.documentElement.classList.toggle('dark',t==='dark');document.documentElement.style.colorScheme=t;}catch(e){}})();`;
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
@@ -74,7 +74,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "rescuenear.me — India's animal rescue network" },
       { name: "description", content: "Verified animal-rescue NGOs across India. Report an injured animal in under a minute — location-aware, always on." },
-      { name: "theme-color", content: "#0a0a0f" },
+      { name: "theme-color", content: "#ffffff", media: "(prefers-color-scheme: light)" },
+      { name: "theme-color", content: "#0a0a0f", media: "(prefers-color-scheme: dark)" },
       { property: "og:title", content: "rescuenear.me — animal rescue directory of India" },
       { property: "og:description", content: "Find the nearest verified rescuer or report a case in 45 seconds. Location-aware, always on." },
       { property: "og:type", content: "website" },
@@ -100,7 +101,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en">
       <head><HeadContent /></head>
       <body>
         {children}
@@ -126,8 +127,9 @@ function RootComponent() {
       <ThemeProvider>
         <LocationProvider>
           <div className="min-h-screen bg-background text-foreground font-sans flex flex-col relative">
+            <a href="#main" className="skip-link">Skip to content</a>
             <SiteHeader />
-            <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col relative z-10">
+            <main id="main" className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex flex-col relative z-10">
               <Outlet />
             </main>
             <SiteFooter />
@@ -138,3 +140,4 @@ function RootComponent() {
     </QueryClientProvider>
   );
 }
+
