@@ -8,10 +8,23 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Type scale — consistent across the app */
+  --text-xs: 0.75rem;      /* 12 */
+  --text-sm: 0.875rem;     /* 14 */
+  --text-base: 1rem;       /* 16 */
+  --text-lg: 1.125rem;     /* 18 */
+  --text-xl: 1.375rem;     /* 22 */
+  --text-2xl: 1.75rem;     /* 28 */
+  --text-3xl: 2.25rem;     /* 36 */
+  --text-4xl: 3rem;        /* 48 */
+  --text-5xl: 4rem;        /* 64 */
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -45,9 +58,44 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* MIDNIGHT OPS — dark, calm, Linear/Vercel-inspired */
-:root, .dark {
+/* LIGHT — clean paper, high contrast (WCAG AA on all text pairs) */
+:root {
   --radius: 0.625rem;
+  --background: #ffffff;
+  --foreground: #0a0a0f;
+  --card: #ffffff;
+  --card-foreground: #0a0a0f;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0f;
+  --primary: #e0271c;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f6;
+  --secondary-foreground: #0a0a0f;
+  --muted: #f4f4f6;
+  --muted-foreground: #52525b;
+  --accent: #f4f4f6;
+  --accent-foreground: #0a0a0f;
+  --destructive: #e0271c;
+  --destructive-foreground: #ffffff;
+  --warning: #b45309;
+  --warning-foreground: #ffffff;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --border: #e5e5ea;
+  --input: #e5e5ea;
+  --ring: #e0271c;
+  --sidebar: #fafafa;
+  --sidebar-foreground: #0a0a0f;
+  --sidebar-primary: #e0271c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f4f4f6;
+  --sidebar-accent-foreground: #0a0a0f;
+  --sidebar-border: #e5e5ea;
+  --sidebar-ring: #e0271c;
+}
+
+/* DARK — Midnight Ops */
+.dark {
   --background: #0a0a0f;
   --foreground: #ededf0;
   --card: #111118;
@@ -59,7 +107,7 @@
   --secondary: #1a1a24;
   --secondary-foreground: #ededf0;
   --muted: #14141c;
-  --muted-foreground: #8a8a99;
+  --muted-foreground: #a1a1aa;
   --accent: #1f1f2a;
   --accent-foreground: #ededf0;
   --destructive: #ff3b30;
@@ -90,12 +138,31 @@
     font-feature-settings: "cv02","cv03","cv04","cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    font-size: 16px;
+    line-height: 1.55;
   }
-  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 4px; }
+  h1, h2, h3, h4 { letter-spacing: -0.02em; }
+  :focus { outline: none; }
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
   ::selection { background: color-mix(in oklab, var(--color-primary) 40%, transparent); color: white; }
 }
 
-/* Utility helpers — kept for backwards compat (font-serif now sans) */
+/* Skip link — keyboard nav */
+.skip-link {
+  position: absolute; left: 0.5rem; top: 0.5rem;
+  transform: translateY(-150%);
+  background: var(--color-primary); color: var(--color-primary-foreground);
+  padding: 0.5rem 0.875rem; border-radius: 6px;
+  font-size: var(--text-sm); font-weight: 600;
+  z-index: 100;
+  transition: transform 0.15s ease;
+}
+.skip-link:focus-visible { transform: translateY(0); }
+
 .font-serif { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; }
 .font-mono { font-family: var(--font-mono); }
 .eyebrow {
@@ -107,8 +174,8 @@
 }
 .rule { border-top: 1px solid var(--color-border); }
 
-/* Subtle ambient grid */
-body::before {
+/* Ambient grid — dark only */
+.dark body::before {
   content: "";
   position: fixed; inset: 0; pointer-events: none; z-index: 0;
   background-image:
@@ -118,18 +185,29 @@ body::before {
   mask-image: radial-gradient(ellipse at top, black 30%, transparent 75%);
 }
 
-/* Ambient red glow behind hero */
+/* Ambient red glow */
 .glow-primary {
-  background: radial-gradient(600px circle at 50% 0%, color-mix(in oklab, var(--color-primary) 22%, transparent), transparent 60%);
+  background: radial-gradient(600px circle at 50% 0%, color-mix(in oklab, var(--color-primary) 18%, transparent), transparent 60%);
 }
 
 /* Dark leaflet tiles */
-.leaflet-tile-pane {
+.dark .leaflet-tile-pane {
   filter: brightness(0.65) contrast(1.15) saturate(0.6) invert(0.94) hue-rotate(180deg);
 }
 .leaflet-container { background: var(--background); }
 input[type="range"] { accent-color: var(--color-primary); }
 
-/* Scrollbar */
+/* Skeleton shimmer */
+@keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+.skeleton {
+  background: linear-gradient(90deg,
+    color-mix(in oklab, var(--color-muted) 90%, transparent) 0%,
+    color-mix(in oklab, var(--color-muted-foreground) 12%, transparent) 50%,
+    color-mix(in oklab, var(--color-muted) 90%, transparent) 100%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 6px;
+}
+
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
