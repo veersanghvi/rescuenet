@@ -1,264 +1,335 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { Search, Navigation, MapPin, Phone, LifeBuoy, HeartHandshake, Siren } from "lucide-react";
-import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
+import { useEffect, useState, useMemo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Siren,
+  LifeBuoy,
+  HeartHandshake,
+  Search,
+  MapPin,
+  Users,
+  ArrowRight,
+  Radio,
+  ClipboardList,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+import { formatDistanceToNow } from "date-fns";
 
-const ANIMAL_TYPES = [
-  { id: "Dog", label: "Dogs" },
-  { id: "Cat", label: "Cats" },
-  { id: "Bird", label: "Birds" },
-  { id: "Wildlife", label: "Wildlife" },
-];
-
-type Ngo = {
+type LiveCase = {
   id: string;
-  name: string;
-  city: string | null;
-  address: string | null;
-  species_support: string[] | null;
-  phone: string | null;
-  latitude: number | null;
-  longitude: number | null;
-  distance_km?: number | null;
+  species: string;
+  location_text: string;
+  status: string;
+  priority: string;
+  created_at: string;
 };
-
-const ngosQuery = queryOptions({
-  queryKey: ["home-ngos"],
-  queryFn: async () => {
-    const { data } = await supabase
-      .from("ngos")
-      .select("id, name, city, address, species_support, phone, latitude, longitude")
-      .limit(60);
-    return (data ?? []) as Ngo[];
-  },
-});
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "rescuenear.me | Find animal rescue help nearby" },
-      { name: "description", content: "Verified rescue organizations near you. Report injured animals, track cases, and reunite lost pets." },
+      { title: "rescuenear.me | Report an animal rescue near you" },
+      {
+        name: "description",
+        content:
+          "Report injured street animals in seconds. Get connected to verified NGOs across India, follow live case updates, and learn what to do until help arrives.",
+      },
     ],
   }),
-  loader: ({ context }) => { context.queryClient.ensureQueryData(ngosQuery); },
   component: Home,
 });
 
-function haversine(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
-  const R = 6371;
-  const dLat = (b.lat - a.lat) * Math.PI / 180;
-  const dLng = (b.lng - a.lng) * Math.PI / 180;
-  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(s));
+const STATUS_META: Record<string, { label: string; color: string; dot: string }> = {
+  reported: { label: "Reported", color: "text-[#E63946]", dot: "bg-[#E63946]" },
+  assigned: { label: "Assigned", color: "text-amber-600", dot: "bg-amber-500" },
+  in_progress: { label: "En route", color: "text-blue-600", dot: "bg-blue-500" },
+  rescued: { label: "Rescued", color: "text-[#2A9D8F]", dot: "bg-[#2A9D8F]" },
+  closed: { label: "Closed", color: "text-slate-500", dot: "bg-slate-400" },
+  cancelled: { label: "Cancelled", color: "text-slate-500", dot: "bg-slate-400" },
+};
+
+function useLiveCases() {
+  const [cases, setCases] = useState<LiveCase[]>([]);
+  useEffect(() => {
+    let mounted = true;
+    supabase
+      .from("cases")
+      .select("id, species, location_text, status, priority, created_at")
+      .order("created_at", { ascending: false })
+      .limit(12)
+      .then(({ data }) => {
+        if (mounted && data) setCases(data as LiveCase[]);
+      });
+    const channel = supabase
+      .channel("home-cases")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "cases" },
+        (payload) => {
+          setCases((prev) => {
+            if (payload.eventType === "INSERT") {
+              return [payload.new as LiveCase, ...prev].slice(0, 12);
+            }
+            if (payload.eventType === "UPDATE") {
+              return prev.map((c) => (c.id === (payload.new as LiveCase).id ? (payload.new as LiveCase) : c));
+            }
+            return prev;
+          });
+        },
+      )
+      .subscribe();
+    return () => {
+      mounted = false;
+      supabase.removeChannel(channel);
+    };
+  }, []);
+  return cases;
+}
+
+function useCounters() {
+  const [c, setC] = useState({ ngos: 0, cases: 0, rescued: 0, active: 0 });
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      const [ngos, cases, rescued, active] = await Promise.all([
+        supabase.from("ngos").select("*", { count: "exact", head: true }),
+        supabase.from("cases").select("*", { count: "exact", head: true }),
+        supabase.from("cases").select("*", { count: "exact", head: true }).in("status", ["rescued", "closed"]),
+        supabase.from("cases").select("*", { count: "exact", head: true }).in("status", ["reported", "assigned", "in_progress"]),
+      ]);
+      if (cancelled) return;
+      setC({
+        ngos: ngos.count ?? 0,
+        cases: cases.count ?? 0,
+        rescued: rescued.count ?? 0,
+        active: active.count ?? 0,
+      });
+    }
+    load();
+    const t = setInterval(load, 30_000);
+    return () => {
+      cancelled = true;
+      clearInterval(t);
+    };
+  }, []);
+  return c;
+}
+
+function CountUp({ value }: { value: number }) {
+  const [display, setDisplay] = useState(0);
+  useEffect(() => {
+    const start = display;
+    const delta = value - start;
+    if (delta === 0) return;
+    const duration = 700;
+    const t0 = performance.now();
+    let raf = 0;
+    const step = (t: number) => {
+      const p = Math.min(1, (t - t0) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setDisplay(Math.round(start + delta * eased));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  return <>{display.toLocaleString("en-IN")}</>;
 }
 
 function Home() {
-  const { data: allNgos } = useSuspenseQuery(ngosQuery);
-  const [query, setQuery] = useState("");
-  const [selectedType, setSelectedType] = useState<string | null>(null);
-  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [searchRadius, setSearchRadius] = useState(50);
-  const [locating, setLocating] = useState(false);
+  const cases = useLiveCases();
+  const stats = useCounters();
 
-  const [debounced, setDebounced] = useState("");
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(query.trim().toLowerCase()), 250);
-    return () => clearTimeout(t);
-  }, [query]);
-
-  let ngos = allNgos.map(n => ({ ...n })) as Ngo[];
-  if (debounced) {
-    ngos = ngos.filter(n =>
-      (n.name?.toLowerCase().includes(debounced)) ||
-      (n.city?.toLowerCase().includes(debounced)) ||
-      (n.address?.toLowerCase().includes(debounced))
-    );
-  }
-  if (selectedType) {
-    ngos = ngos.filter(n => n.species_support?.some((s: string) => s.toLowerCase().includes(selectedType.toLowerCase())));
-  }
-  if (location) {
-    ngos = ngos
-      .map(n => {
-        if (n.latitude != null && n.longitude != null) {
-          return { ...n, distance_km: haversine(location, { lat: n.latitude, lng: n.longitude }) };
-        }
-        return { ...n, distance_km: null };
-      })
-      .filter(n => n.distance_km == null || n.distance_km <= searchRadius)
-      .sort((a, b) => (a.distance_km ?? Infinity) - (b.distance_km ?? Infinity));
-  }
-
-  const getLocation = () => {
-    if (!navigator.geolocation) return toast.error("Geolocation not supported");
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setLocating(false);
-        toast.success("Location detected");
-      },
-      () => { setLocating(false); toast.error("Could not get location"); }
-    );
-  };
+  const marquee = useMemo(
+    () => cases.slice(0, 8).map((c) => `${c.location_text.split(",").slice(-1)[0].trim() || "India"}: ${c.species} · ${STATUS_META[c.status]?.label ?? c.status}`),
+    [cases],
+  );
 
   return (
-    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-6 pb-16">
-      <section className="pt-1">
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-tight">
-          Find animal rescue help nearby
-        </h1>
-        <p className="text-slate-500 dark:text-slate-400 mt-1.5 text-sm sm:text-base">
-          {allNgos.length > 0 ? `${allNgos.length} verified` : "Verified"} rescue organizations near you
-        </p>
-      </section>
-
-      <section className="grid sm:grid-cols-3 gap-3">
-        <Link
-          to="/report"
-          className="bg-[#E63946] hover:bg-[#D62F3D] text-white rounded-lg p-4 transition-colors flex flex-col gap-1"
-        >
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <Siren className="w-4 h-4" /> Report a rescue
-          </div>
-          <p className="text-xs text-white/90">Takes under a minute — you'll get a private tracking code.</p>
-        </Link>
-        <Link
-          to="/first-aid"
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
-        >
-          <div className="flex items-center gap-2 text-slate-900 dark:text-white text-sm font-semibold">
-            <LifeBuoy className="w-4 h-4 text-[#2A9D8F]" /> What to do until help arrives
-          </div>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Immediate steps to keep you and the animal safe.</p>
-        </Link>
-        <Link
-          to="/lost-found"
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
-        >
-          <div className="flex items-center gap-2 text-slate-900 dark:text-white text-sm font-semibold">
-            <HeartHandshake className="w-4 h-4 text-[#2A9D8F]" /> Lost &amp; found board
-          </div>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Post sightings and reunite animals faster.</p>
-        </Link>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder="Search by name, city, or area…"
-            className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A9D8F]/25 focus:border-[#2A9D8F]"
-          />
+    <div className="space-y-8 pb-10">
+      {/* Live activity marquee */}
+      <div className="bg-white border border-slate-200 rounded-full py-2.5 px-4 flex items-center shadow-sm overflow-hidden">
+        <div className="flex items-center gap-2 shrink-0 border-r border-slate-200 pr-4 mr-4">
+          <span className="relative flex h-3 w-3">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E63946] opacity-60"></span>
+            <span className="relative inline-flex rounded-full h-3 w-3 bg-[#E63946]"></span>
+          </span>
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-600">Live</span>
         </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            onClick={getLocation}
-            disabled={locating}
-            className={`flex items-center gap-1.5 text-xs font-medium border px-3 py-2 rounded-lg transition-all disabled:opacity-50 ${
-              location
-                ? "bg-[#E9F6F4] border-[#2A9D8F]/40 text-[#2A9D8F]"
-                : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300"
-            }`}
-          >
-            <Navigation className="w-3.5 h-3.5" />
-            {locating ? "Locating…" : location ? "Near me" : "Use location"}
-          </button>
-          {location && (
-            <div className="flex items-center gap-2 flex-1 min-w-[140px]">
-              <input type="range" min={5} max={100} value={searchRadius} onChange={e => setSearchRadius(Number(e.target.value))} className="flex-1 h-1" />
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium w-12 text-right">{searchRadius} km</span>
+        <div className="relative flex-1 overflow-hidden">
+          {marquee.length === 0 ? (
+            <span className="text-sm text-slate-500">Waiting for the next report…</span>
+          ) : (
+            <div className="flex gap-10 whitespace-nowrap animate-marquee">
+              {[...marquee, ...marquee].map((m, i) => (
+                <span key={i} className="text-sm text-slate-700">{m}</span>
+              ))}
             </div>
           )}
         </div>
+      </div>
 
-        <div className="flex gap-1.5 flex-wrap">
-          {ANIMAL_TYPES.map(t => {
-            const active = selectedType === t.id;
-            return (
-              <button
-                key={t.id}
-                onClick={() => setSelectedType(active ? null : t.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                  active
-                    ? "bg-slate-900 dark:bg-white border-slate-900 dark:border-white text-white dark:text-slate-900"
-                    : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300"
-                }`}
-              >
-                {t.label}
-              </button>
-            );
-          })}
+      {/* Hero card */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-white rounded-3xl p-8 md:p-12 shadow-xl shadow-slate-200/60 border border-slate-100 relative overflow-hidden"
+      >
+        <div className="absolute -top-8 -right-8 w-64 h-64 bg-[#E63946]/5 rounded-full pointer-events-none" />
+        <div className="absolute top-8 right-8 hidden md:block opacity-[0.06]">
+          <HeartHandshake className="w-40 h-40 text-[#2A9D8F]" />
         </div>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-          {ngos.length} result{ngos.length !== 1 ? "s" : ""}
-        </p>
-
-        {ngos.length === 0 ? (
-          <div className="text-center py-16 flex flex-col items-center gap-3">
-            <div className="w-12 h-12 bg-slate-100 dark:bg-slate-800 rounded-lg flex items-center justify-center">
-              <Search className="w-5 h-5 text-slate-400 dark:text-slate-500" />
-            </div>
-            <div>
-              <p className="text-slate-600 dark:text-slate-300 font-medium text-sm">No organizations found</p>
-              <p className="text-slate-400 dark:text-slate-500 text-xs mt-1">Try a different search or broaden the radius</p>
-            </div>
+        <div className="relative z-10 max-w-2xl">
+          <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
+            Found an animal in <span className="text-[#E63946]">distress?</span>
+          </h1>
+          <p className="mt-4 text-lg text-slate-600 leading-relaxed">
+            Report the location in under a minute. We'll route it to the nearest verified
+            rescue NGO — you get a private tracking code to follow every update.
+          </p>
+          <div className="mt-8 flex flex-col sm:flex-row gap-3">
+            <Link
+              to="/report"
+              className="inline-flex items-center justify-center gap-3 bg-[#E63946] hover:bg-[#d0303d] active:scale-[0.98] transition text-white text-lg font-bold py-5 px-8 rounded-2xl shadow-lg shadow-red-200"
+            >
+              <Siren className="w-6 h-6" />
+              Report a rescue
+              <ArrowRight className="w-5 h-5" />
+            </Link>
+            <Link
+              to="/first-aid"
+              className="inline-flex items-center justify-center gap-2 bg-white border-2 border-slate-200 hover:border-[#2A9D8F] hover:text-[#2A9D8F] transition text-slate-700 text-lg font-semibold py-5 px-6 rounded-2xl"
+            >
+              <LifeBuoy className="w-5 h-5" />
+              Until help arrives
+            </Link>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {ngos.map((ngo, index) => (
-              <motion.div
-                key={ngo.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: Math.min(index * 0.02, 0.2) }}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 flex flex-col gap-3 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
-              >
-                <div className="flex justify-between items-start gap-2">
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate">{ngo.name}</h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
-                      <MapPin className="w-3 h-3 shrink-0" />
-                      <span className="truncate">{[ngo.address, ngo.city].filter(Boolean).join(", ") || "—"}</span>
-                    </p>
-                  </div>
-                  {typeof ngo.distance_km === "number" && (
-                    <span className="text-[10px] font-semibold text-[#2A9D8F] bg-[#E9F6F4] px-2 py-0.5 rounded shrink-0">
-                      {ngo.distance_km.toFixed(1)} km
+          <div className="mt-6 flex items-center gap-2 text-sm text-slate-500">
+            <ClipboardList className="w-4 h-4" />
+            Anonymous. No signup. Free.
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Quick actions */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <QuickTile to="/ngos" icon={<Search className="w-5 h-5" />} label="Find NGO" sub={`${stats.ngos}+ verified`} tone="teal" />
+        <QuickTile to="/track" icon={<Radio className="w-5 h-5" />} label="Track case" sub="Live updates" tone="blue" />
+        <QuickTile to="/lost-found" icon={<MapPin className="w-5 h-5" />} label="Lost & found" sub="Community board" tone="orange" />
+        <QuickTile to="/dashboard" icon={<Users className="w-5 h-5" />} label="Volunteer" sub="Ops dashboard" tone="purple" />
+      </div>
+
+      {/* Live feed + stats */}
+      <div className="grid lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5">
+          <div className="flex items-baseline justify-between mb-4">
+            <h2 className="text-lg font-bold text-slate-900">Live rescue feed</h2>
+            <Link to="/cases" className="text-sm font-semibold text-[#2A9D8F] hover:underline">View all →</Link>
+          </div>
+          <ul className="divide-y divide-slate-100">
+            <AnimatePresence initial={false}>
+              {cases.slice(0, 6).map((c) => {
+                const meta = STATUS_META[c.status] ?? STATUS_META.reported;
+                const isLive = c.status === "reported" || c.status === "assigned" || c.status === "in_progress";
+                return (
+                  <motion.li
+                    key={c.id}
+                    layout
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className="py-3 flex items-center gap-3"
+                  >
+                    <span className="relative flex h-2.5 w-2.5 shrink-0">
+                      {isLive && (
+                        <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-60 ${meta.dot}`} />
+                      )}
+                      <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${meta.dot}`} />
                     </span>
-                  )}
-                </div>
-                {ngo.species_support && ngo.species_support.length > 0 && (
-                  <div className="flex gap-1 flex-wrap">
-                    {ngo.species_support.slice(0, 4).map((s: string) => (
-                      <span key={s} className="text-[10px] uppercase tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded font-medium">
-                        {s}
-                      </span>
-                    ))}
-                  </div>
-                )}
-                {ngo.phone ? (
-                  <a href={`tel:${ngo.phone}`} className="flex items-center justify-center gap-1.5 bg-[#2A9D8F] hover:bg-[#24877B] text-white text-xs font-medium py-2 rounded-lg transition-colors">
-                    <Phone className="w-3.5 h-3.5" /> Call
-                  </a>
-                ) : (
-                  <div className="text-[11px] text-slate-400 text-center py-2">No phone listed</div>
-                )}
-              </motion.div>
-            ))}
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm text-slate-900 truncate">
+                        <span className="font-semibold">{c.species}</span>
+                        <span className="text-slate-500"> · {c.location_text}</span>
+                      </div>
+                      <div className="text-xs text-slate-500">{formatDistanceToNow(new Date(c.created_at), { addSuffix: true })}</div>
+                    </div>
+                    <span className={`text-[11px] font-bold uppercase tracking-wider ${meta.color}`}>{meta.label}</span>
+                  </motion.li>
+                );
+              })}
+              {cases.length === 0 && (
+                <li className="py-6 text-sm text-slate-500 text-center">No recent cases. Be the first to report one.</li>
+              )}
+            </AnimatePresence>
+          </ul>
+        </div>
+
+        <div className="space-y-3">
+          <StatCard label="Verified NGOs" value={stats.ngos} accent="text-[#2A9D8F]" />
+          <StatCard label="Active cases" value={stats.active} accent="text-[#E63946]" pulse />
+          <StatCard label="Rescued & closed" value={stats.rescued} accent="text-slate-900" />
+          <div className="bg-[#2A9D8F]/5 border border-[#2A9D8F]/20 rounded-2xl p-4 text-sm text-slate-700">
+            <div className="font-bold text-[#1e6b62] mb-1">Are you an NGO or volunteer?</div>
+            <Link to="/auth" className="text-[#2A9D8F] font-semibold hover:underline">Sign in to claim cases →</Link>
           </div>
-        )}
-      </section>
-    </motion.div>
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes marquee { 0% { transform: translateX(0);} 100% { transform: translateX(-50%);} }
+        .animate-marquee { display: flex; animation: marquee 40s linear infinite; }
+        .animate-marquee:hover { animation-play-state: paused; }
+      `}</style>
+    </div>
+  );
+}
+
+function QuickTile({
+  to,
+  icon,
+  label,
+  sub,
+  tone,
+}: {
+  to: string;
+  icon: React.ReactNode;
+  label: string;
+  sub: string;
+  tone: "teal" | "blue" | "orange" | "purple";
+}) {
+  const tones = {
+    teal: "bg-teal-50 text-[#2A9D8F]",
+    blue: "bg-blue-50 text-blue-600",
+    orange: "bg-orange-50 text-orange-600",
+    purple: "bg-purple-50 text-purple-600",
+  };
+  return (
+    <Link
+      to={to}
+      className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-slate-300 hover:shadow-md transition group"
+    >
+      <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-3 ${tones[tone]}`}>{icon}</div>
+      <div className="font-bold text-slate-900">{label}</div>
+      <div className="text-xs text-slate-500">{sub}</div>
+    </Link>
+  );
+}
+
+function StatCard({ label, value, accent, pulse }: { label: string; value: number; accent: string; pulse?: boolean }) {
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
+      <div>
+        <div className="text-[10px] font-bold uppercase tracking-widest text-slate-500">{label}</div>
+        <div className={`text-3xl font-extrabold ${accent}`}>
+          <CountUp value={value} />
+        </div>
+      </div>
+      {pulse && (
+        <span className="relative flex h-3 w-3">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E63946] opacity-60"></span>
+          <span className="relative inline-flex rounded-full h-3 w-3 bg-[#E63946]"></span>
+        </span>
+      )}
+    </div>
   );
 }
