@@ -5,8 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Instrument Serif", ui-serif, Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -45,111 +45,91 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* PAPER — light editorial */
-:root {
-  --radius: 0.25rem;
-  --background: #F4EFE4;    /* newsprint */
-  --foreground: #111111;
-  --card: #FFFDF7;
-  --card-foreground: #111111;
-  --popover: #FFFDF7;
-  --popover-foreground: #111111;
-  --primary: #E63946;
-  --primary-foreground: #FFFFFF;
-  --secondary: #111111;
-  --secondary-foreground: #F4EFE4;
-  --muted: #EAE3D2;
-  --muted-foreground: #6B6558;
-  --accent: #E63946;
-  --accent-foreground: #FFFFFF;
-  --destructive: #E63946;
-  --destructive-foreground: #FFFFFF;
-  --warning: #B45309;
-  --warning-foreground: #FFFFFF;
-  --success: #15803D;
-  --success-foreground: #FFFFFF;
-  --border: #111111;
-  --input: #111111;
-  --ring: #E63946;
-  --sidebar: #FFFDF7;
-  --sidebar-foreground: #111111;
-  --sidebar-primary: #E63946;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #EAE3D2;
-  --sidebar-accent-foreground: #111111;
-  --sidebar-border: #111111;
-  --sidebar-ring: #E63946;
-}
-
-/* INK — deep editorial dark */
-.dark {
-  --background: #0C0B09;
-  --foreground: #F0EBDD;
-  --card: #17150F;
-  --card-foreground: #F0EBDD;
-  --popover: #17150F;
-  --popover-foreground: #F0EBDD;
-  --primary: #FF4D5B;
-  --primary-foreground: #0C0B09;
-  --secondary: #F0EBDD;
-  --secondary-foreground: #0C0B09;
-  --muted: #1E1B14;
-  --muted-foreground: #a09a8a;
-  --accent: #FF4D5B;
-  --accent-foreground: #0C0B09;
-  --destructive: #FF4D5B;
-  --destructive-foreground: #0C0B09;
-  --warning: #F59E0B;
-  --warning-foreground: #0C0B09;
-  --success: #34D399;
-  --success-foreground: #0C0B09;
-  --border: #F0EBDD;
-  --input: #F0EBDD;
-  --ring: #FF4D5B;
-  --sidebar: #17150F;
-  --sidebar-foreground: #F0EBDD;
-  --sidebar-primary: #FF4D5B;
-  --sidebar-primary-foreground: #0C0B09;
-  --sidebar-accent: #1E1B14;
-  --sidebar-accent-foreground: #F0EBDD;
-  --sidebar-border: #F0EBDD;
-  --sidebar-ring: #FF4D5B;
+/* MIDNIGHT OPS — dark, calm, Linear/Vercel-inspired */
+:root, .dark {
+  --radius: 0.625rem;
+  --background: #0a0a0f;
+  --foreground: #ededf0;
+  --card: #111118;
+  --card-foreground: #ededf0;
+  --popover: #14141c;
+  --popover-foreground: #ededf0;
+  --primary: #ff3b30;
+  --primary-foreground: #ffffff;
+  --secondary: #1a1a24;
+  --secondary-foreground: #ededf0;
+  --muted: #14141c;
+  --muted-foreground: #8a8a99;
+  --accent: #1f1f2a;
+  --accent-foreground: #ededf0;
+  --destructive: #ff3b30;
+  --destructive-foreground: #ffffff;
+  --warning: #f5a524;
+  --warning-foreground: #0a0a0f;
+  --success: #22c55e;
+  --success-foreground: #0a0a0f;
+  --border: #22222e;
+  --input: #22222e;
+  --ring: #ff3b30;
+  --sidebar: #0d0d14;
+  --sidebar-foreground: #ededf0;
+  --sidebar-primary: #ff3b30;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1a1a24;
+  --sidebar-accent-foreground: #ededf0;
+  --sidebar-border: #22222e;
+  --sidebar-ring: #ff3b30;
 }
 
 @layer base {
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; background-color: var(--background); }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    font-feature-settings: "cv02","cv03","cv04","cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: color-mix(in oklab, var(--color-primary) 40%, transparent); color: white; }
 }
 
-/* Editorial helpers */
-.font-serif { font-family: var(--font-display); font-weight: 400; }
+/* Utility helpers — kept for backwards compat (font-serif now sans) */
+.font-serif { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; }
 .font-mono { font-family: var(--font-mono); }
-.eyebrow { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--color-muted-foreground); }
-.rule { border-top: 1px solid var(--color-foreground); opacity: 0.9; }
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted-foreground);
+}
+.rule { border-top: 1px solid var(--color-border); }
 
-/* Newsprint texture — very subtle */
+/* Subtle ambient grid */
 body::before {
   content: "";
   position: fixed; inset: 0; pointer-events: none; z-index: 0;
-  background-image: radial-gradient(rgba(0,0,0,0.025) 1px, transparent 1px);
-  background-size: 3px 3px;
-  mix-blend-mode: multiply;
-}
-.dark body::before {
-  background-image: radial-gradient(rgba(240,235,221,0.03) 1px, transparent 1px);
-  mix-blend-mode: screen;
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at top, black 30%, transparent 75%);
 }
 
-/* Dark mode map tiles (leaflet) — invert to warm dark */
-.dark .leaflet-tile-pane {
-  filter: brightness(0.75) contrast(1.1) saturate(0.55) invert(0.92) hue-rotate(180deg);
+/* Ambient red glow behind hero */
+.glow-primary {
+  background: radial-gradient(600px circle at 50% 0%, color-mix(in oklab, var(--color-primary) 22%, transparent), transparent 60%);
 }
-.dark .leaflet-container { background: var(--background); }
+
+/* Dark leaflet tiles */
+.leaflet-tile-pane {
+  filter: brightness(0.65) contrast(1.15) saturate(0.6) invert(0.94) hue-rotate(180deg);
+}
+.leaflet-container { background: var(--background); }
 input[type="range"] { accent-color: var(--color-primary); }
+
+/* Scrollbar */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
