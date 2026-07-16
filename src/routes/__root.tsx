@@ -15,21 +15,23 @@ import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { LocationProvider } from "@/lib/location-context";
+import { ThemeProvider } from "@/lib/theme-context";
 
 function NotFoundComponent() {
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-5xl font-bold text-[#1F2937] dark:text-white">404</h1>
-        <h2 className="mt-3 text-lg font-semibold">Page not found</h2>
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+        <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground">Section 404</div>
+        <h1 className="font-serif text-7xl mt-2">Not found</h1>
+        <p className="mt-3 text-sm text-muted-foreground">
           This page doesn't exist. If an animal needs help, head back and report a case.
         </p>
-        <div className="mt-5 flex justify-center gap-2">
-          <Link to="/" className="rounded-lg bg-slate-900 dark:bg-white px-4 py-2 text-sm font-medium text-white dark:text-slate-900 hover:opacity-90">
+        <div className="mt-6 flex justify-center gap-2">
+          <Link to="/" className="border border-foreground px-4 py-2 font-mono text-xs uppercase tracking-widest hover:bg-foreground hover:text-background">
             Go home
           </Link>
-          <Link to="/report" className="rounded-lg bg-[#E63946] px-4 py-2 text-sm font-medium text-white hover:bg-[#D62F3D]">
+          <Link to="/report" className="bg-[color:var(--color-primary)] text-white px-4 py-2 font-mono text-xs uppercase tracking-widest">
             Report rescue
           </Link>
         </div>
@@ -47,30 +49,34 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-lg font-semibold">This page didn't load</h1>
-        <p className="mt-2 text-sm text-slate-500">Something broke on our end.</p>
+        <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground">Error</div>
+        <h1 className="font-serif text-4xl mt-2">This page didn't load</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Something broke on our end.</p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => { router.invalidate(); reset(); }}
-            className="rounded-lg bg-[#E63946] px-4 py-2 text-sm font-medium text-white"
+            className="bg-[color:var(--color-primary)] text-white px-4 py-2 font-mono text-xs uppercase tracking-widest"
           >Try again</button>
-          <a href="/" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium">Go home</a>
+          <a href="/" className="border border-foreground px-4 py-2 font-mono text-xs uppercase tracking-widest">Go home</a>
         </div>
       </div>
     </div>
   );
 }
 
+// Inline pre-hydration script — apply saved theme before first paint (no flash)
+const THEME_SCRIPT = `try{var t=localStorage.getItem('theme');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t==='dark')document.documentElement.classList.add('dark');}catch(e){}`;
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "rescuenear.me | Animal Rescue Near You" },
-      { name: "description", content: "Report injured animals, find nearby rescue NGOs, track case progress, and access emergency first-aid guidance." },
-      { name: "theme-color", content: "#F9FAFB" },
-      { property: "og:title", content: "rescuenear.me | Animal Rescue Near You" },
-      { property: "og:description", content: "Report cases fast, find verified rescue partners, and get calm emergency guidance while help is on the way." },
+      { title: "rescuenear.me — the animal rescue almanac of India" },
+      { name: "description", content: "A directory of verified animal-rescue NGOs across India. Call directly, or report an injured animal in under a minute." },
+      { name: "theme-color", content: "#F4EFE4" },
+      { property: "og:title", content: "rescuenear.me — animal rescue directory of India" },
+      { property: "og:description", content: "Find the nearest verified rescuer or report a case in 45 seconds. Location-aware, always on." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -81,6 +87,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&display=swap" },
       { rel: "stylesheet", href: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" },
+    ],
+    scripts: [
+      { children: THEME_SCRIPT },
     ],
   }),
   shellComponent: RootShell,
@@ -114,14 +123,18 @@ function RootComponent() {
   }, [queryClient, router]);
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="min-h-screen bg-[#F9FAFB] dark:bg-slate-950 text-[#1F2937] dark:text-slate-100 font-sans flex flex-col">
-        <SiteHeader />
-        <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 flex flex-col">
-          <Outlet />
-        </main>
-        <SiteFooter />
-      </div>
-      <Toaster />
+      <ThemeProvider>
+        <LocationProvider>
+          <div className="min-h-screen bg-background text-foreground font-sans flex flex-col relative">
+            <SiteHeader />
+            <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col relative z-10">
+              <Outlet />
+            </main>
+            <SiteFooter />
+          </div>
+          <Toaster />
+        </LocationProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

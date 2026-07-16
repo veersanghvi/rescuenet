@@ -6,7 +6,8 @@
 
 @theme inline {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Instrument Serif", ui-serif, Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -44,66 +45,78 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* PAPER — light editorial */
 :root {
-  --radius: 0.5rem;
-  /* rescuenear.me palette */
-  --background: #F9FAFB;
-  --foreground: #1F2937;
-  --card: #FFFFFF;
-  --card-foreground: #1F2937;
-  --popover: #FFFFFF;
-  --popover-foreground: #1F2937;
-  --primary: #E63946;            /* emergency red */
-  --primary-foreground: #FFFFFF;
-  --secondary: #2A9D8F;          /* teal – "safe" */
-  --secondary-foreground: #FFFFFF;
-  --muted: #F1F5F9;
-  --muted-foreground: #64748B;
-  --accent: #F4A261;             /* amber */
-  --accent-foreground: #1F2937;
-  --destructive: #E63946;
-  --destructive-foreground: #FFFFFF;
-  --warning: #F4A261;
-  --warning-foreground: #1F2937;
-  --success: #2A9D8F;
-  --success-foreground: #FFFFFF;
-  --border: #E2E8F0;
-  --input: #CBD5E1;
-  --ring: #2A9D8F;
-  --sidebar: #FFFFFF;
-  --sidebar-foreground: #1F2937;
-  --sidebar-primary: #E63946;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #F1F5F9;
-  --sidebar-accent-foreground: #1F2937;
-  --sidebar-border: #E2E8F0;
-  --sidebar-ring: #2A9D8F;
-}
-
-.dark {
-  --background: #020617;
-  --foreground: #E5E7EB;
-  --card: #0F172A;
-  --card-foreground: #E5E7EB;
-  --popover: #0F172A;
-  --popover-foreground: #E5E7EB;
+  --radius: 0.25rem;
+  --background: #F4EFE4;    /* newsprint */
+  --foreground: #111111;
+  --card: #FFFDF7;
+  --card-foreground: #111111;
+  --popover: #FFFDF7;
+  --popover-foreground: #111111;
   --primary: #E63946;
   --primary-foreground: #FFFFFF;
-  --secondary: #2A9D8F;
-  --secondary-foreground: #FFFFFF;
-  --muted: #1E293B;
-  --muted-foreground: #94A3B8;
-  --accent: #F4A261;
-  --accent-foreground: #0F172A;
+  --secondary: #111111;
+  --secondary-foreground: #F4EFE4;
+  --muted: #EAE3D2;
+  --muted-foreground: #6B6558;
+  --accent: #E63946;
+  --accent-foreground: #FFFFFF;
   --destructive: #E63946;
   --destructive-foreground: #FFFFFF;
-  --border: #1E293B;
-  --input: #334155;
-  --ring: #2A9D8F;
+  --warning: #B45309;
+  --warning-foreground: #FFFFFF;
+  --success: #15803D;
+  --success-foreground: #FFFFFF;
+  --border: #111111;
+  --input: #111111;
+  --ring: #E63946;
+  --sidebar: #FFFDF7;
+  --sidebar-foreground: #111111;
+  --sidebar-primary: #E63946;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EAE3D2;
+  --sidebar-accent-foreground: #111111;
+  --sidebar-border: #111111;
+  --sidebar-ring: #E63946;
+}
+
+/* INK — deep editorial dark */
+.dark {
+  --background: #0C0B09;
+  --foreground: #F0EBDD;
+  --card: #17150F;
+  --card-foreground: #F0EBDD;
+  --popover: #17150F;
+  --popover-foreground: #F0EBDD;
+  --primary: #FF4D5B;
+  --primary-foreground: #0C0B09;
+  --secondary: #F0EBDD;
+  --secondary-foreground: #0C0B09;
+  --muted: #1E1B14;
+  --muted-foreground: #a09a8a;
+  --accent: #FF4D5B;
+  --accent-foreground: #0C0B09;
+  --destructive: #FF4D5B;
+  --destructive-foreground: #0C0B09;
+  --warning: #F59E0B;
+  --warning-foreground: #0C0B09;
+  --success: #34D399;
+  --success-foreground: #0C0B09;
+  --border: #F0EBDD;
+  --input: #F0EBDD;
+  --ring: #FF4D5B;
+  --sidebar: #17150F;
+  --sidebar-foreground: #F0EBDD;
+  --sidebar-primary: #FF4D5B;
+  --sidebar-primary-foreground: #0C0B09;
+  --sidebar-accent: #1E1B14;
+  --sidebar-accent-foreground: #F0EBDD;
+  --sidebar-border: #F0EBDD;
+  --sidebar-ring: #FF4D5B;
 }
 
 @layer base {
-  * { border-color: var(--color-border); }
   html { scroll-behavior: smooth; }
   body {
     background-color: var(--color-background);
@@ -112,13 +125,31 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-  :focus-visible { outline: 2px solid var(--color-secondary); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 }
 
-/* Dark mode map tiles (leaflet) */
+/* Editorial helpers */
+.font-serif { font-family: var(--font-display); font-weight: 400; }
+.font-mono { font-family: var(--font-mono); }
+.eyebrow { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--color-muted-foreground); }
+.rule { border-top: 1px solid var(--color-foreground); opacity: 0.9; }
+
+/* Newsprint texture — very subtle */
+body::before {
+  content: "";
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image: radial-gradient(rgba(0,0,0,0.025) 1px, transparent 1px);
+  background-size: 3px 3px;
+  mix-blend-mode: multiply;
+}
+.dark body::before {
+  background-image: radial-gradient(rgba(240,235,221,0.03) 1px, transparent 1px);
+  mix-blend-mode: screen;
+}
+
+/* Dark mode map tiles (leaflet) — invert to warm dark */
 .dark .leaflet-tile-pane {
-  filter: brightness(0.8) contrast(1.1) saturate(0.8);
+  filter: brightness(0.75) contrast(1.1) saturate(0.55) invert(0.92) hue-rotate(180deg);
 }
-.dark .leaflet-container { background: #0f172a; }
-
-input[type="range"] { accent-color: var(--color-secondary); }
+.dark .leaflet-container { background: var(--background); }
+input[type="range"] { accent-color: var(--color-primary); }

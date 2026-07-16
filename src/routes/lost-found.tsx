@@ -2,19 +2,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { SPECIES } from "@/lib/rescue-data";
 import { uploadCasePhoto } from "@/lib/photos";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
-import { Plus, MapPin, Search, Phone } from "lucide-react";
+import { Plus, MapPin, Search, Phone, X } from "lucide-react";
 import { z } from "zod";
 
 const lfQuery = queryOptions({
@@ -29,7 +21,7 @@ const lfQuery = queryOptions({
 export const Route = createFileRoute("/lost-found")({
   head: () => ({
     meta: [
-      { title: "Lost & found pets — Rescuenet" },
+      { title: "Lost & found pets — rescuenear.me" },
       { name: "description", content: "Post lost or found animals and help reunite them with their families." },
     ],
   }),
@@ -57,8 +49,14 @@ function LostFound() {
   const [tab, setTab] = useState<"all" | "lost" | "found">("all");
 
   const filtered = data
-    .filter(p => tab === "all" ? true : p.post_type === tab)
-    .filter(p => !q || `${p.description} ${p.location_text} ${p.species}`.toLowerCase().includes(q.toLowerCase()));
+    .filter((p) => (tab === "all" ? true : p.post_type === tab))
+    .filter((p) => !q || `${p.description} ${p.location_text} ${p.species}`.toLowerCase().includes(q.toLowerCase()));
+
+  const counts = {
+    all: data.length,
+    lost: data.filter((p) => p.post_type === "lost").length,
+    found: data.filter((p) => p.post_type === "found").length,
+  };
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -87,122 +85,158 @@ function LostFound() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl md:text-4xl">Lost & found</h1>
-          <p className="text-sm text-muted-foreground">Help reunite pets with their families.</p>
-        </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button className="bg-primary text-primary-foreground shadow-urgent"><Plus className="mr-2 h-4 w-4" />New post</Button>
-          </DialogTrigger>
-          <DialogContent className="max-h-[90vh] overflow-y-auto">
-            <DialogHeader><DialogTitle>Post a lost or found animal</DialogTitle></DialogHeader>
-            <form onSubmit={submit} className="space-y-4">
-              <div className="grid gap-3 md:grid-cols-2">
-                <div>
-                  <Label>Type</Label>
-                  <Select name="post_type" defaultValue="lost">
-                    <SelectTrigger className="mt-2"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="lost">Lost — I lost my pet</SelectItem>
-                      <SelectItem value="found">Found — I found an animal</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label>Species</Label>
-                  <Select name="species" defaultValue="Dog">
-                    <SelectTrigger className="mt-2"><SelectValue /></SelectTrigger>
-                    <SelectContent>{SPECIES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div>
-                <Label>Description</Label>
-                <Textarea name="description" rows={3} required placeholder="Breed, color, distinctive markings, collar, microchip" className="mt-2" />
-              </div>
-              <div className="grid gap-3 md:grid-cols-2">
-                <div>
-                  <Label>Location</Label>
-                  <Input name="location_text" required placeholder="Area, neighborhood, city" className="mt-2" />
-                </div>
-                <div>
-                  <Label>Last seen</Label>
-                  <Input name="last_seen_at" type="datetime-local" className="mt-2" />
-                </div>
-              </div>
-              <div className="grid gap-3 md:grid-cols-2">
-                <div>
-                  <Label>Your name</Label>
-                  <Input name="contact_name" placeholder="Optional" className="mt-2" />
-                </div>
-                <div>
-                  <Label>Phone</Label>
-                  <Input name="contact_phone" placeholder="e.g. +91 98…" className="mt-2" />
-                </div>
-              </div>
-              <div>
-                <Label>Best contact (shown publicly)</Label>
-                <Input name="contact" required placeholder="Phone or email" className="mt-2" />
-              </div>
-              <div>
-                <Label>Photo</Label>
-                <Input type="file" accept="image/*" onChange={e => setFile(e.target.files?.[0] ?? null)} className="mt-2" />
-              </div>
-              <Button type="submit" className="w-full bg-primary text-primary-foreground">Publish post</Button>
-            </form>
-          </DialogContent>
-        </Dialog>
-      </div>
-
-      <div className="mt-6 grid gap-3 md:grid-cols-[1fr,auto]">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input value={q} onChange={e => setQ(e.target.value)} placeholder="Search…" className="pl-9" />
-        </div>
-      </div>
-
-      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="mt-6">
-        <TabsList>
-          <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="lost">Lost</TabsTrigger>
-          <TabsTrigger value="found">Found</TabsTrigger>
-        </TabsList>
-        <TabsContent value={tab} className="mt-4">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.length === 0 && (
-              <div className="col-span-full rounded-xl border border-dashed border-border bg-muted/30 p-12 text-center text-muted-foreground">
-                No posts yet. Be the first to post.
-              </div>
-            )}
-            {filtered.map(p => (
-              <Link key={p.id} to="/lost-found/$token" params={{ token: p.post_token }} className="rounded-xl border border-border bg-card p-4 hover:border-primary transition-colors">
-                <div className="flex items-center justify-between">
-                  <Badge className={p.post_type === "lost" ? "bg-primary text-primary-foreground" : "bg-accent text-accent-foreground"}>
-                    {p.post_type.toUpperCase()}
-                  </Badge>
-                  <Badge variant="outline">{p.species}</Badge>
-                </div>
-                <p className="mt-3 text-sm line-clamp-3">{p.description}</p>
-                <div className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
-                  <MapPin className="h-3 w-3" />{p.location_text}
-                </div>
-                {p.contact_phone && (
-                  <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                    <Phone className="h-3 w-3" />{p.contact_phone}
-                  </div>
-                )}
-                <div className="mt-1 text-xs text-muted-foreground">
-                  {formatDistanceToNow(new Date(p.created_at), { addSuffix: true })} · {p.status}
-                  {p.last_seen_at && ` · seen ${formatDistanceToNow(new Date(p.last_seen_at), { addSuffix: true })}`}
-                </div>
-              </Link>
-            ))}
+    <div>
+      <div className="border-t-4 border-foreground pt-3">
+        <div className="eyebrow">Section L · Reunions</div>
+        <div className="flex flex-wrap items-end justify-between gap-3 mt-1">
+          <div>
+            <h1 className="font-serif text-5xl md:text-6xl leading-none">Lost & Found.</h1>
+            <p className="text-sm text-muted-foreground mt-2">Help reunite pets with their families.</p>
           </div>
-        </TabsContent>
-      </Tabs>
+          <button
+            onClick={() => setOpen(true)}
+            className="inline-flex items-center gap-2 bg-[color:var(--color-primary)] text-white px-4 py-2.5 font-mono text-xs uppercase tracking-widest hover:opacity-90"
+          >
+            <Plus className="h-4 w-4" /> New post
+          </button>
+        </div>
+      </div>
+
+      {/* Filter bar */}
+      <div className="mt-4 border-y border-foreground py-3 grid gap-3 md:grid-cols-[1fr_auto]">
+        <div className="relative">
+          <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search description, location, species…"
+            className="w-full bg-transparent border border-foreground/40 focus:border-foreground pl-8 pr-2 py-2 font-mono text-sm outline-none"
+          />
+        </div>
+        <div className="inline-flex border border-foreground/40 self-start">
+          {(["all", "lost", "found"] as const).map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`px-3 py-2 font-mono text-[11px] uppercase tracking-widest border-r border-foreground/40 last:border-r-0 ${tab === t ? "bg-foreground text-background" : ""}`}
+            >
+              {t} <span className="opacity-60">{counts[t]}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Grid */}
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {filtered.length === 0 && (
+          <div className="col-span-full border border-dashed border-foreground/40 p-12 text-center font-serif italic text-muted-foreground">
+            No posts yet. Be the first to post.
+          </div>
+        )}
+        {filtered.map((p, i) => (
+          <Link
+            key={p.id}
+            to="/lost-found/$token"
+            params={{ token: p.post_token }}
+            className="border border-foreground bg-card p-4 flex flex-col hover:bg-foreground hover:text-background transition-colors group"
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-mono text-[10px] text-muted-foreground group-hover:text-background/60">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={`font-mono text-[10px] uppercase tracking-widest px-1.5 py-0.5 ${
+                    p.post_type === "lost"
+                      ? "bg-[color:var(--color-primary)] text-white"
+                      : "bg-foreground text-background group-hover:bg-background group-hover:text-foreground"
+                  }`}
+                >
+                  {p.post_type}
+                </span>
+                <span className="font-mono text-[10px] uppercase tracking-widest border border-foreground/40 group-hover:border-background/40 px-1.5 py-0.5">
+                  {p.species}
+                </span>
+              </div>
+            </div>
+            <p className="mt-3 text-sm line-clamp-3 leading-snug">{p.description}</p>
+            <div className="mt-auto pt-3 space-y-1 font-mono text-[11px] text-muted-foreground group-hover:text-background/70">
+              <div className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {p.location_text}</div>
+              {p.contact_phone && (
+                <div className="flex items-center gap-1"><Phone className="h-3 w-3" /> {p.contact_phone}</div>
+              )}
+              <div className="uppercase tracking-widest text-[10px]">
+                {formatDistanceToNow(new Date(p.created_at), { addSuffix: true })} · {p.status}
+                {p.last_seen_at && ` · seen ${formatDistanceToNow(new Date(p.last_seen_at), { addSuffix: true })}`}
+              </div>
+            </div>
+          </Link>
+        ))}
+      </div>
+
+      {/* Modal */}
+      {open && (
+        <div className="fixed inset-0 z-50 bg-foreground/60 flex items-start md:items-center justify-center p-4 overflow-y-auto" onClick={() => setOpen(false)}>
+          <div className="bg-background border-2 border-foreground max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto relative" onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => setOpen(false)} className="absolute top-3 right-3 p-1 hover:bg-foreground hover:text-background"><X className="w-4 h-4" /></button>
+            <div className="eyebrow">Compose · Notice</div>
+            <h2 className="font-serif text-3xl mt-1">Post a notice</h2>
+
+            <form onSubmit={submit} className="mt-5 space-y-4">
+              <div className="grid gap-3 md:grid-cols-2">
+                <Field label="Type">
+                  <select name="post_type" defaultValue="lost" className="w-full border border-foreground/40 px-2 py-2 font-mono text-sm bg-transparent">
+                    <option value="lost">Lost — I lost my pet</option>
+                    <option value="found">Found — I found an animal</option>
+                  </select>
+                </Field>
+                <Field label="Species">
+                  <select name="species" defaultValue="Dog" className="w-full border border-foreground/40 px-2 py-2 font-mono text-sm bg-transparent">
+                    {SPECIES.map((s) => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </Field>
+              </div>
+              <Field label="Description">
+                <textarea name="description" rows={3} required placeholder="Breed, color, distinctive markings, collar, microchip" className="w-full border border-foreground/40 px-2 py-2 text-sm bg-transparent" />
+              </Field>
+              <div className="grid gap-3 md:grid-cols-2">
+                <Field label="Location">
+                  <input name="location_text" required placeholder="Area, neighborhood, city" className="w-full border border-foreground/40 px-2 py-2 text-sm bg-transparent" />
+                </Field>
+                <Field label="Last seen">
+                  <input name="last_seen_at" type="datetime-local" className="w-full border border-foreground/40 px-2 py-2 text-sm bg-transparent" />
+                </Field>
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <Field label="Your name (optional)">
+                  <input name="contact_name" className="w-full border border-foreground/40 px-2 py-2 text-sm bg-transparent" />
+                </Field>
+                <Field label="Phone">
+                  <input name="contact_phone" placeholder="+91 98…" className="w-full border border-foreground/40 px-2 py-2 text-sm bg-transparent" />
+                </Field>
+              </div>
+              <Field label="Best contact (shown publicly)">
+                <input name="contact" required placeholder="Phone or email" className="w-full border border-foreground/40 px-2 py-2 text-sm bg-transparent" />
+              </Field>
+              <Field label="Photo">
+                <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="w-full border border-foreground/40 px-2 py-2 font-mono text-xs" />
+              </Field>
+              <button type="submit" className="w-full bg-[color:var(--color-primary)] text-white py-3 font-mono text-sm uppercase tracking-widest hover:opacity-90">
+                Publish notice
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <div className="font-mono text-[10px] uppercase tracking-widest mb-1.5">{label}</div>
+      {children}
+    </label>
   );
 }

@@ -2,19 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { useState, useMemo, lazy, Suspense } from "react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
-import { Slider } from "@/components/ui/slider";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useState, useMemo, lazy, Suspense, useEffect } from "react";
 import { SPECIES } from "@/lib/rescue-data";
 import { aiSearchNgos } from "@/lib/ai-search.functions";
-import { MapPin, Phone, Mail, Globe, Search, Sparkles, Loader2, Navigation, ShieldCheck, List as ListIcon, Map as MapIcon } from "lucide-react";
+import { MapPin, Phone, Globe, Search, Sparkles, Loader2, Navigation, ShieldCheck, List as ListIcon, Map as MapIcon, X } from "lucide-react";
 import { toast } from "sonner";
+import { useLocation, haversineKm } from "@/lib/location-context";
 
-const MultiMap = lazy(() => import("@/components/rescue-map").then(m => ({ default: m.MultiMap })));
+const MultiMap = lazy(() => import("@/components/rescue-map").then((m) => ({ default: m.MultiMap })));
 
 const ngosQuery = queryOptions({
   queryKey: ["ngos"],
@@ -28,28 +23,18 @@ const ngosQuery = queryOptions({
 export const Route = createFileRoute("/ngos")({
   head: () => ({
     meta: [
-      { title: "NGO directory — Rescuenet" },
-      { name: "description", content: "Find animal rescue NGOs by species, distance, and status. Call or get directions in one tap." },
+      { title: "NGO directory — rescuenear.me" },
+      { name: "description", content: "Find animal-rescue NGOs by species, distance, and status. Call or get directions in one tap." },
     ],
   }),
   loader: ({ context }) => { context.queryClient.ensureQueryData(ngosQuery); },
   component: NGOs,
 });
 
-function haversineKm(a: {lat:number;lng:number}, b: {lat:number;lng:number}) {
-  const R = 6371;
-  const dLat = (b.lat - a.lat) * Math.PI / 180;
-  const dLng = (b.lng - a.lng) * Math.PI / 180;
-  const s = Math.sin(dLat/2)**2 + Math.cos(a.lat*Math.PI/180) * Math.cos(b.lat*Math.PI/180) * Math.sin(dLng/2)**2;
-  return 2 * R * Math.asin(Math.sqrt(s));
-}
-
-// Try to determine whether a free-text hours string covers "now"
 function isOpenNow(hours: string | null | undefined): boolean | null {
   if (!hours) return null;
   const h = hours.toLowerCase();
   if (h.includes("24") && (h.includes("7") || h.includes("hour"))) return true;
-  // "9am-6pm" style — best-effort
   const m = h.match(/(\d{1,2})\s*(am|pm)?\s*[-–to]+\s*(\d{1,2})\s*(am|pm)?/i);
   if (!m) return null;
   const to24 = (n: string, mer: string | undefined) => {
@@ -67,10 +52,11 @@ function isOpenNow(hours: string | null | undefined): boolean | null {
 
 function NGOs() {
   const { data } = useSuspenseQuery(ngosQuery);
+  const { loc, request, status: locStatus } = useLocation();
   const [q, setQ] = useState("");
   const [species, setSpecies] = useState<string>("all");
-  const [origin, setOrigin] = useState<{lat:number;lng:number} | null>(null);
   const [radius, setRadius] = useState<number>(25);
+  const [useLoc, setUseLoc] = useState(true);
   const [view, setView] = useState<"list" | "map">("list");
   const aiSearch = useServerFn(aiSearchNgos);
   const [aiOpen, setAiOpen] = useState(false);
@@ -83,28 +69,30 @@ function NGOs() {
     enabled: false,
   });
 
+  // If user hasn't set location yet, gently prompt them once on mount
+  useEffect(() => {
+    if (!loc && locStatus === "idle") request();
+  }, [loc, locStatus, request]);
+
+  const origin = useLoc && loc ? { lat: loc.lat, lng: loc.lng } : null;
+
   const filtered = useMemo(() => {
-    let list: any[] = data.filter(n => {
+    let list: any[] = data.filter((n) => {
       if (species !== "all" && !n.species_support.includes(species)) return false;
       if (q && !`${n.name} ${n.city} ${n.description ?? ""}`.toLowerCase().includes(q.toLowerCase())) return false;
       return true;
     });
     if (origin) {
       list = list
-        .map(n => ({ ...n, _d: n.latitude != null && n.longitude != null ? haversineKm(origin, { lat: n.latitude, lng: n.longitude }) : Infinity }))
-        .filter(n => n._d <= radius)
+        .map((n) => ({
+          ...n,
+          _d: n.latitude != null && n.longitude != null ? haversineKm(origin, { lat: n.latitude, lng: n.longitude }) : Infinity,
+        }))
+        .filter((n) => n._d <= radius)
         .sort((a, b) => a._d - b._d);
     }
     return list;
   }, [data, q, species, origin, radius]);
-
-  const getLocation = () => {
-    if (!navigator.geolocation) return toast.error("Geolocation not supported");
-    navigator.geolocation.getCurrentPosition(
-      pos => setOrigin({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => toast.error("Couldn't get your location"),
-    );
-  };
 
   const runAi = () => {
     if (q.trim().length < 3) return toast.error("Type a longer search first");
@@ -113,8 +101,8 @@ function NGOs() {
   };
 
   const pins = filtered
-    .filter(n => n.latitude != null && n.longitude != null)
-    .map(n => ({
+    .filter((n) => n.latitude != null && n.longitude != null)
+    .map((n) => ({
       id: n.id,
       lat: n.latitude,
       lng: n.longitude,
@@ -124,143 +112,183 @@ function NGOs() {
     }));
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl md:text-4xl">NGO directory</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {filtered.length} organizations{origin ? ` within ${radius} km` : ""}
-          </p>
+    <div>
+      {/* Header */}
+      <div className="border-t-4 border-foreground pt-3">
+        <div className="eyebrow">Section A · The Directory</div>
+        <div className="flex flex-wrap items-end justify-between gap-3 mt-1">
+          <h1 className="font-serif text-4xl md:text-6xl">NGOs</h1>
+          <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
+            {filtered.length} organizations{origin ? ` · within ${radius} km` : ""}
+          </div>
         </div>
-        <div className="inline-flex rounded-md border border-border overflow-hidden">
-          <button onClick={() => setView("list")}
-            className={`px-3 py-1.5 text-xs inline-flex items-center gap-1 ${view === "list" ? "bg-secondary text-secondary-foreground" : "bg-transparent text-muted-foreground hover:bg-muted"}`}>
+      </div>
+
+      {/* Filter bar */}
+      <div className="border-y border-foreground mt-4 py-3 grid gap-3 md:grid-cols-[1fr_180px_auto_auto]">
+        <div className="relative">
+          <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search name, city, keyword"
+            className="w-full bg-transparent border border-foreground/40 focus:border-foreground pl-8 pr-2 py-2 font-mono text-sm outline-none"
+          />
+        </div>
+        <select
+          value={species}
+          onChange={(e) => setSpecies(e.target.value)}
+          className="bg-transparent border border-foreground/40 focus:border-foreground px-2 py-2 font-mono text-xs uppercase tracking-widest outline-none"
+        >
+          <option value="all">All species</option>
+          {SPECIES.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+        <button
+          onClick={() => (loc ? setUseLoc((v) => !v) : request())}
+          className={`inline-flex items-center gap-2 px-3 py-2 border font-mono text-[11px] uppercase tracking-widest transition-colors ${
+            origin ? "bg-[color:var(--color-primary)] text-white border-[color:var(--color-primary)]" : "border-foreground/40 hover:border-foreground"
+          }`}
+        >
+          <Navigation className="h-3.5 w-3.5" />
+          {origin ? `Near ${loc?.label ?? "you"}` : loc ? "Use my location" : "Enable location"}
+        </button>
+        <div className="inline-flex border border-foreground/40">
+          <button onClick={() => setView("list")} className={`px-3 py-2 font-mono text-[11px] uppercase tracking-widest inline-flex items-center gap-1 ${view === "list" ? "bg-foreground text-background" : ""}`}>
             <ListIcon className="h-3 w-3" /> List
           </button>
-          <button onClick={() => setView("map")}
-            className={`px-3 py-1.5 text-xs inline-flex items-center gap-1 ${view === "map" ? "bg-secondary text-secondary-foreground" : "bg-transparent text-muted-foreground hover:bg-muted"}`}>
+          <button onClick={() => setView("map")} className={`px-3 py-2 font-mono text-[11px] uppercase tracking-widest inline-flex items-center gap-1 border-l border-foreground/40 ${view === "map" ? "bg-foreground text-background" : ""}`}>
             <MapIcon className="h-3 w-3" /> Map
           </button>
         </div>
       </div>
 
-      <div className="mt-6 grid gap-3 md:grid-cols-[1fr,180px,auto]">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input value={q} onChange={e => setQ(e.target.value)} placeholder="Search name, city, keyword" className="pl-9" />
-        </div>
-        <Select value={species} onValueChange={setSpecies}>
-          <SelectTrigger><SelectValue placeholder="Species" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All species</SelectItem>
-            {SPECIES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Button variant="outline" onClick={getLocation}>
-          <MapPin className="mr-2 h-4 w-4" />{origin ? "Update location" : "Use my location"}
-        </Button>
-      </div>
-
       {origin && (
         <div className="mt-4">
-          <Label className="text-xs uppercase tracking-wider text-muted-foreground">Radius: {radius} km</Label>
-          <Slider value={[radius]} onValueChange={v => setRadius(v[0])} min={5} max={500} step={5} className="mt-3" />
+          <div className="flex items-center justify-between">
+            <label className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Radius · {radius} km</label>
+            <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">from {loc?.label ?? "your position"}</span>
+          </div>
+          <input
+            type="range"
+            value={radius}
+            onChange={(e) => setRadius(Number(e.target.value))}
+            min={5}
+            max={500}
+            step={5}
+            className="mt-2 w-full"
+          />
         </div>
       )}
 
       {view === "map" ? (
         <div className="mt-6">
           {pins.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            <div className="border border-dashed border-foreground/50 p-8 text-center font-mono text-xs uppercase tracking-widest text-muted-foreground">
               No NGOs to plot with the current filter.
             </div>
           ) : (
-            <Suspense fallback={<div className="h-[500px] rounded-lg bg-muted animate-pulse" />}>
-              <MultiMap pins={pins} height={500} />
+            <Suspense fallback={<div className="h-[500px] border border-foreground bg-muted animate-pulse" />}>
+              <MultiMap pins={pins} height={520} />
             </Suspense>
           )}
         </div>
       ) : (
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           {filtered.length === 0 && (
-            <div className="md:col-span-2 rounded-xl border border-dashed border-border bg-muted/30 p-8 text-center">
-              <p className="text-muted-foreground">No NGOs match your filters here.</p>
-              <Button onClick={runAi} className="mt-4 bg-secondary text-secondary-foreground">
-                <Sparkles className="mr-2 h-4 w-4" />Ask AI to find one anywhere
-              </Button>
+            <div className="md:col-span-2 border border-dashed border-foreground/50 p-8 text-center">
+              <p className="text-muted-foreground font-serif italic text-lg">No NGOs match your filters here.</p>
+              <button onClick={runAi} className="mt-4 inline-flex items-center gap-2 bg-foreground text-background px-4 py-2 font-mono text-xs uppercase tracking-widest">
+                <Sparkles className="h-3.5 w-3.5" /> Ask AI to find one anywhere
+              </button>
             </div>
           )}
-          {filtered.map((n: any) => {
+          {filtered.map((n: any, i: number) => {
             const open = isOpenNow(n.hours);
             return (
-              <div key={n.id} className="rounded-xl border border-border bg-card p-5 flex flex-col">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="font-display text-lg flex items-center gap-2 flex-wrap">
-                      {n.name}
-                      {n.verified && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#2A9D8F] bg-[#E9F6F4] px-1.5 py-0.5 rounded">
-                          <ShieldCheck className="h-3 w-3" /> Verified
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" />{n.city}</div>
-                  </div>
-                  <div className="flex flex-col items-end gap-1">
-                    {"_d" in n && Number.isFinite(n._d) && <Badge variant="outline">{n._d.toFixed(1)} km</Badge>}
-                    {open === true && <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-100">Open now</Badge>}
-                    {open === false && <Badge variant="outline" className="text-slate-500">Closed</Badge>}
+              <article key={n.id} className="border border-foreground bg-card p-5 flex flex-col">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-mono text-[10px] text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+                  <div className="flex items-center gap-1.5">
+                    {"_d" in n && Number.isFinite(n._d) && (
+                      <span className="font-mono text-[10px] uppercase tracking-widest bg-foreground text-background px-1.5 py-0.5">
+                        {n._d.toFixed(1)} km
+                      </span>
+                    )}
+                    {open === true && <span className="font-mono text-[10px] uppercase tracking-widest border border-[color:var(--color-success)] text-[color:var(--color-success)] px-1.5 py-0.5">Open</span>}
+                    {open === false && <span className="font-mono text-[10px] uppercase tracking-widest border border-foreground/30 text-muted-foreground px-1.5 py-0.5">Closed</span>}
                   </div>
                 </div>
-                {n.description && <p className="mt-3 text-sm text-foreground/80">{n.description}</p>}
+                <h3 className="font-serif text-2xl mt-2 leading-tight flex items-baseline gap-2 flex-wrap">
+                  {n.name}
+                  {n.verified && (
+                    <span className="font-mono text-[9px] uppercase tracking-widest text-[color:var(--color-primary)] inline-flex items-center gap-0.5">
+                      <ShieldCheck className="h-3 w-3" /> Verified
+                    </span>
+                  )}
+                </h3>
+                <div className="font-mono text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1">
+                  <MapPin className="h-3 w-3" /> {n.city}
+                </div>
+                {n.description && <p className="mt-3 text-sm">{n.description}</p>}
                 <div className="mt-3 flex flex-wrap gap-1">
-                  {n.species_support.map((s: string) => <Badge key={s} variant="outline" className="border-primary/30 text-primary">{s}</Badge>)}
+                  {n.species_support.map((s: string) => (
+                    <span key={s} className="font-mono text-[10px] uppercase tracking-widest border border-foreground/40 px-1.5 py-0.5">{s}</span>
+                  ))}
                 </div>
-                {n.hours && <div className="mt-2 text-xs text-muted-foreground">Hours: {n.hours}</div>}
-                {n.email && <a href={`mailto:${n.email}`} className="mt-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline"><Mail className="h-3 w-3" />{n.email}</a>}
-                {n.website && <a href={n.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline"><Globe className="h-3 w-3" />Website</a>}
-
-                <div className="mt-4 flex gap-2 mt-auto">
+                {n.hours && <div className="mt-2 font-mono text-[11px] text-muted-foreground">Hours · {n.hours}</div>}
+                {n.website && (
+                  <a href={n.website} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground hover:text-foreground">
+                    <Globe className="h-3 w-3" /> Website
+                  </a>
+                )}
+                <div className="mt-4 flex gap-2 mt-auto pt-3">
                   {n.phone ? (
-                    <Button asChild className="flex-1 bg-primary text-primary-foreground shadow-urgent h-10">
-                      <a href={`tel:${n.phone}`}><Phone className="mr-2 h-4 w-4" />Call now</a>
-                    </Button>
+                    <a href={`tel:${n.phone}`} className="flex-1 inline-flex items-center justify-center gap-2 bg-[color:var(--color-primary)] text-white px-3 py-2.5 font-mono text-xs uppercase tracking-widest hover:opacity-90">
+                      <Phone className="h-3.5 w-3.5" /> Call {n.phone}
+                    </a>
                   ) : (
-                    <Button disabled className="flex-1 h-10">No phone listed</Button>
+                    <span className="flex-1 text-center border border-foreground/30 px-3 py-2.5 font-mono text-xs uppercase tracking-widest text-muted-foreground">No phone</span>
                   )}
                   {n.latitude != null && n.longitude != null && (
-                    <Button asChild variant="outline" className="h-10">
-                      <a href={`https://www.google.com/maps/dir/?api=1&destination=${n.latitude},${n.longitude}`} target="_blank" rel="noopener noreferrer" title="Directions">
-                        <Navigation className="h-4 w-4" />
-                      </a>
-                    </Button>
+                    <a href={`https://www.google.com/maps/dir/?api=1&destination=${n.latitude},${n.longitude}`} target="_blank" rel="noopener noreferrer" className="border border-foreground px-3 py-2.5 hover:bg-foreground hover:text-background" title="Directions">
+                      <Navigation className="h-3.5 w-3.5" />
+                    </a>
                   )}
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
       )}
 
       {view === "list" && filtered.length > 0 && (
-        <div className="mt-8 rounded-xl border border-dashed border-secondary/40 bg-secondary/5 p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-8 border border-dashed border-foreground/40 p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="font-semibold flex items-center gap-2"><Sparkles className="h-4 w-4 text-secondary" />Can't find the right NGO?</div>
+            <div className="font-serif text-xl flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-[color:var(--color-primary)]" /> Can't find the right NGO?
+            </div>
             <p className="text-sm text-muted-foreground">Ask AI to search wider — vets, wildlife rescuers, municipal helplines.</p>
           </div>
-          <Button variant="outline" onClick={runAi}>
-            <Sparkles className="mr-2 h-4 w-4" />AI search
-          </Button>
+          <button onClick={runAi} className="inline-flex items-center gap-2 border border-foreground px-4 py-2 font-mono text-xs uppercase tracking-widest hover:bg-foreground hover:text-background">
+            <Sparkles className="h-3.5 w-3.5" /> AI search
+          </button>
         </div>
       )}
 
       {aiOpen && (
-        <div className="mt-6 rounded-xl border border-secondary/40 bg-card p-5">
-          <div className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-secondary" />AI suggestions</div>
-          {aiQuery.isFetching && <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Searching…</div>}
-          {aiQuery.error && <div className="mt-3 text-sm text-destructive">AI search failed. Try again in a moment.</div>}
+        <div className="mt-6 border border-foreground bg-card p-5 relative">
+          <button onClick={() => setAiOpen(false)} className="absolute top-2 right-2 p-1 opacity-60 hover:opacity-100"><X className="w-3.5 h-3.5" /></button>
+          <div className="flex items-center gap-2 font-serif text-xl">
+            <Sparkles className="h-4 w-4 text-[color:var(--color-primary)]" /> AI suggestions
+          </div>
+          {aiQuery.isFetching && (
+            <div className="mt-3 flex items-center gap-2 font-mono text-xs text-muted-foreground uppercase tracking-widest">
+              <Loader2 className="h-4 w-4 animate-spin" /> Searching…
+            </div>
+          )}
+          {aiQuery.error && <div className="mt-3 text-sm text-[color:var(--color-primary)]">AI search failed. Try again.</div>}
           {aiQuery.data && <div className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{aiQuery.data}</div>}
-          <p className="mt-3 text-xs text-muted-foreground">AI-generated — verify phone numbers before calling.</p>
+          <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">AI-generated · verify phone numbers before calling.</p>
         </div>
       )}
     </div>
