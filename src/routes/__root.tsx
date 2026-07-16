@@ -64,17 +64,17 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
-// Inline pre-hydration script — apply saved theme before first paint (no flash)
-const THEME_SCRIPT = `try{var t=localStorage.getItem('theme');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t==='dark')document.documentElement.classList.add('dark');}catch(e){}`;
+// Force dark theme (Midnight Ops) before first paint.
+const THEME_SCRIPT = `document.documentElement.classList.add('dark');try{localStorage.setItem('theme','dark');}catch(e){}`;
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "rescuenear.me — the animal rescue almanac of India" },
-      { name: "description", content: "A directory of verified animal-rescue NGOs across India. Call directly, or report an injured animal in under a minute." },
-      { name: "theme-color", content: "#F4EFE4" },
+      { title: "rescuenear.me — India's animal rescue network" },
+      { name: "description", content: "Verified animal-rescue NGOs across India. Report an injured animal in under a minute — location-aware, always on." },
+      { name: "theme-color", content: "#0a0a0f" },
       { property: "og:title", content: "rescuenear.me — animal rescue directory of India" },
       { property: "og:description", content: "Find the nearest verified rescuer or report a case in 45 seconds. Location-aware, always on." },
       { property: "og:type", content: "website" },
@@ -85,7 +85,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&display=swap" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" },
       { rel: "stylesheet", href: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" },
     ],
     scripts: [
@@ -100,7 +100,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className="dark">
       <head><HeadContent /></head>
       <body>
         {children}
