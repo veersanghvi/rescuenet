@@ -175,10 +175,8 @@ function Home() {
         animate={{ opacity: 1, y: 0 }}
         className="bg-white rounded-3xl p-8 md:p-12 shadow-xl shadow-slate-200/60 border border-slate-100 relative overflow-hidden"
       >
-        <div className="absolute -top-8 -right-8 w-64 h-64 bg-[#E63946]/5 rounded-full pointer-events-none" />
-        <div className="absolute top-8 right-8 hidden md:block opacity-[0.06]">
-          <HeartHandshake className="w-40 h-40 text-[#2A9D8F]" />
-        </div>
+        <div className="absolute -top-16 -right-16 w-72 h-72 bg-[#E63946]/5 rounded-full pointer-events-none" />
+        <div className="absolute -bottom-10 -left-10 w-56 h-56 bg-[#2A9D8F]/5 rounded-full pointer-events-none" />
         <div className="relative z-10 max-w-2xl">
           <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
             Found an animal in <span className="text-[#E63946]">distress?</span>
