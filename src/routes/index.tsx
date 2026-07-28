@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatDistanceToNow } from "date-fns";
 import { ArrowRight, Phone, Search, Navigation, MapPin, ShieldCheck, Radio, Activity, AlertCircle, RefreshCw, Cat, Dog, Bird, Rabbit, Fish, Bug } from "lucide-react";
 import { useLocation, haversineKm } from "@/lib/location-context";
+import { usePersistedState } from "@/lib/use-persisted-state";
 
 type Ngo = {
   id: string;
@@ -184,9 +185,9 @@ function Home() {
   const wire = useLiveCases();
   const { loc, request, status } = useLocation();
 
-  const [q, setQ] = useState("");
-  const [species, setSpecies] = useState<string | null>(null);
-  const [city, setCity] = useState<string | null>(null);
+  const [q, setQ] = usePersistedState<string>("home.q", "");
+  const [species, setSpecies] = usePersistedState<string | null>("home.species", null);
+  const [city, setCity] = usePersistedState<string | null>("home.city", null);
 
   const allNgos = dir.kind === "ready" ? dir.ngos : [];
 
