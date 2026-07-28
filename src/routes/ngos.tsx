@@ -8,6 +8,7 @@ import { aiSearchNgos } from "@/lib/ai-search.functions";
 import { MapPin, Phone, Globe, Search, Sparkles, Loader2, Navigation, ShieldCheck, List as ListIcon, Map as MapIcon, X } from "lucide-react";
 import { toast } from "sonner";
 import { useLocation, haversineKm } from "@/lib/location-context";
+import { usePersistedState } from "@/lib/use-persisted-state";
 
 const MultiMap = lazy(() => import("@/components/rescue-map").then((m) => ({ default: m.MultiMap })));
 
@@ -53,11 +54,11 @@ function isOpenNow(hours: string | null | undefined): boolean | null {
 function NGOs() {
   const { data } = useSuspenseQuery(ngosQuery);
   const { loc, request, status: locStatus } = useLocation();
-  const [q, setQ] = useState("");
-  const [species, setSpecies] = useState<string>("all");
-  const [radius, setRadius] = useState<number>(25);
-  const [useLoc, setUseLoc] = useState(true);
-  const [view, setView] = useState<"list" | "map">("list");
+  const [q, setQ] = usePersistedState<string>("ngos.q", "");
+  const [species, setSpecies] = usePersistedState<string>("ngos.species", "all");
+  const [radius, setRadius] = usePersistedState<number>("ngos.radius", 25);
+  const [useLoc, setUseLoc] = usePersistedState<boolean>("ngos.useLoc", true);
+  const [view, setView] = usePersistedState<"list" | "map">("ngos.view", "list");
   const aiSearch = useServerFn(aiSearchNgos);
   const [aiOpen, setAiOpen] = useState(false);
   const aiQuery = useQuery({
