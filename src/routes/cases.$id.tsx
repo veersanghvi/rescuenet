@@ -12,16 +12,18 @@ import { toast } from "sonner";
 import { getSignedPhotoUrl } from "@/lib/photos";
 import { z } from "zod";
 
+const CASE_PUBLIC_COLS = "id, species, description, location_text, latitude, longitude, photo_url, status, priority, created_at, updated_at";
+
 const caseQuery = (id: string) => queryOptions({
   queryKey: ["case", id],
   queryFn: async () => {
     const [c, u] = await Promise.all([
-      supabase.from("cases").select("*").eq("id", id).maybeSingle(),
+      supabase.from("cases").select(CASE_PUBLIC_COLS).eq("id", id).maybeSingle(),
       supabase.from("case_updates").select("*").eq("case_id", id).order("created_at", { ascending: false }),
     ]);
     if (c.error) throw c.error;
     if (!c.data) throw new Error("not found");
-    return { case: c.data, updates: u.data ?? [] };
+    return { case: c.data as any, updates: u.data ?? [] };
   },
 });
 

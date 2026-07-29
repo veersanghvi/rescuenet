@@ -34,15 +34,12 @@ function Track() {
     if (!token.trim()) return toast.error("Enter a tracking code");
     setLoading(true); setNotFound(false); setCaseData(null); setUpdates([]);
     try {
-      const { data, error } = await supabase
-        .from("cases")
-        .select("id, species, description, location_text, status, priority, created_at, photo_url")
-        .eq("reporter_token", token.trim())
-        .maybeSingle();
+      const { data, error } = await supabase.rpc("get_case_by_token", { _token: token.trim() });
       if (error) throw error;
-      if (!data) { setNotFound(true); return; }
-      setCaseData(data);
-      const { data: u } = await supabase.from("case_updates").select("*").eq("case_id", data.id).order("created_at", { ascending: false });
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row) { setNotFound(true); return; }
+      setCaseData(row);
+      const { data: u } = await supabase.from("case_updates").select("*").eq("case_id", row.id).order("created_at", { ascending: false });
       setUpdates(u ?? []);
     } catch {
       toast.error("Lookup failed. Try again.");
