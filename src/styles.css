@@ -211,3 +211,11 @@ input[type="range"] { accent-color: var(--color-primary); }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Hide the Lovable badge on published deployments */
+#lovable-badge,
+a[href*="lovable.dev"][target="_blank"][aria-label*="Lovable" i],
+a[href*="lovable.dev/?utm"],
+[data-lovable-badge] {
+  display: none !important;
+}
