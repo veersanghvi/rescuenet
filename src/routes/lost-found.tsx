@@ -90,12 +90,12 @@ function LostFound() {
         <div className="eyebrow">Section L · Reunions</div>
         <div className="flex flex-wrap items-end justify-between gap-3 mt-1">
           <div>
-            <h1 className="font-serif text-5xl md:text-6xl leading-none">Lost & Found.</h1>
+            <h1 className="text-5xl md:text-6xl leading-none">Lost & Found.</h1>
             <p className="text-sm text-muted-foreground mt-2">Help reunite pets with their families.</p>
           </div>
           <button
             onClick={() => setOpen(true)}
-            className="inline-flex items-center gap-2 bg-[color:var(--color-primary)] text-white px-4 py-2.5 font-mono text-xs uppercase tracking-widest hover:opacity-90"
+            className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2.5 font-mono text-xs uppercase tracking-widest hover:opacity-90"
           >
             <Plus className="h-4 w-4" /> New post
           </button>
@@ -129,7 +129,7 @@ function LostFound() {
       {/* Grid */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.length === 0 && (
-          <div className="col-span-full border border-dashed border-foreground/40 p-12 text-center font-serif italic text-muted-foreground">
+          <div className="col-span-full border border-dashed border-foreground/40 p-12 text-center italic text-muted-foreground">
             No posts yet. Be the first to post.
           </div>
         )}
@@ -148,7 +148,7 @@ function LostFound() {
                 <span
                   className={`font-mono text-[10px] uppercase tracking-widest px-1.5 py-0.5 ${
                     p.post_type === "lost"
-                      ? "bg-[color:var(--color-primary)] text-white"
+                      ? "bg-primary text-primary-foreground"
                       : "bg-foreground text-background group-hover:bg-background group-hover:text-foreground"
                   }`}
                 >
@@ -180,7 +180,7 @@ function LostFound() {
           <div className="bg-background border-2 border-foreground max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto relative" onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setOpen(false)} className="absolute top-3 right-3 p-1 hover:bg-foreground hover:text-background"><X className="w-4 h-4" /></button>
             <div className="eyebrow">Compose · Notice</div>
-            <h2 className="font-serif text-3xl mt-1">Post a notice</h2>
+            <h2 className="text-3xl mt-1">Post a notice</h2>
 
             <form onSubmit={submit} className="mt-5 space-y-4">
               <div className="grid gap-3 md:grid-cols-2">
@@ -221,7 +221,7 @@ function LostFound() {
               <Field label="Photo">
                 <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="w-full border border-foreground/40 px-2 py-2 font-mono text-xs" />
               </Field>
-              <button type="submit" className="w-full bg-[color:var(--color-primary)] text-white py-3 font-mono text-sm uppercase tracking-widest hover:opacity-90">
+              <button type="submit" className="w-full bg-primary text-primary-foreground py-3 font-mono text-sm uppercase tracking-widest hover:opacity-90">
                 Publish notice
               </button>
             </form>

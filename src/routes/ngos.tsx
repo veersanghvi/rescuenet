@@ -118,7 +118,7 @@ function NGOs() {
       <div className="border-t-4 border-foreground pt-3">
         <div className="eyebrow">Section A · The Directory</div>
         <div className="flex flex-wrap items-end justify-between gap-3 mt-1">
-          <h1 className="font-serif text-4xl md:text-6xl">NGOs</h1>
+          <h1 className="text-4xl md:text-6xl">NGOs</h1>
           <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
             {filtered.length} organizations{origin ? ` · within ${radius} km` : ""}
           </div>
@@ -147,7 +147,7 @@ function NGOs() {
         <button
           onClick={() => (loc ? setUseLoc((v) => !v) : request())}
           className={`inline-flex items-center gap-2 px-3 py-2 border font-mono text-[11px] uppercase tracking-widest transition-colors ${
-            origin ? "bg-[color:var(--color-primary)] text-white border-[color:var(--color-primary)]" : "border-foreground/40 hover:border-foreground"
+            origin ? "bg-primary text-primary-foreground border-[color:var(--color-primary)]" : "border-foreground/40 hover:border-foreground"
           }`}
         >
           <Navigation className="h-3.5 w-3.5" />
@@ -197,7 +197,7 @@ function NGOs() {
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           {filtered.length === 0 && (
             <div className="md:col-span-2 border border-dashed border-foreground/50 p-8 text-center">
-              <p className="text-muted-foreground font-serif italic text-lg">No NGOs match your filters here.</p>
+              <p className="text-muted-foreground italic text-lg">No NGOs match your filters here.</p>
               <button onClick={runAi} className="mt-4 inline-flex items-center gap-2 bg-foreground text-background px-4 py-2 font-mono text-xs uppercase tracking-widest">
                 <Sparkles className="h-3.5 w-3.5" /> Ask AI to find one anywhere
               </button>
@@ -219,7 +219,7 @@ function NGOs() {
                     {open === false && <span className="font-mono text-[10px] uppercase tracking-widest border border-foreground/30 text-muted-foreground px-1.5 py-0.5">Closed</span>}
                   </div>
                 </div>
-                <h3 className="font-serif text-2xl mt-2 leading-tight flex items-baseline gap-2 flex-wrap">
+                <h3 className="text-2xl mt-2 leading-tight flex items-baseline gap-2 flex-wrap">
                   {n.name}
                   {n.verified && (
                     <span className="font-mono text-[9px] uppercase tracking-widest text-[color:var(--color-primary)] inline-flex items-center gap-0.5">
@@ -244,7 +244,7 @@ function NGOs() {
                 )}
                 <div className="mt-4 flex gap-2 mt-auto pt-3">
                   {n.phone ? (
-                    <a href={`tel:${n.phone}`} className="flex-1 inline-flex items-center justify-center gap-2 bg-[color:var(--color-primary)] text-white px-3 py-2.5 font-mono text-xs uppercase tracking-widest hover:opacity-90">
+                    <a href={`tel:${n.phone}`} className="flex-1 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-3 py-2.5 font-mono text-xs uppercase tracking-widest hover:opacity-90">
                       <Phone className="h-3.5 w-3.5" /> Call {n.phone}
                     </a>
                   ) : (
@@ -265,7 +265,7 @@ function NGOs() {
       {view === "list" && filtered.length > 0 && (
         <div className="mt-8 border border-dashed border-foreground/40 p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="font-serif text-xl flex items-center gap-2">
+            <div className="text-xl flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-[color:var(--color-primary)]" /> Can't find the right NGO?
             </div>
             <p className="text-sm text-muted-foreground">Ask AI to search wider — vets, wildlife rescuers, municipal helplines.</p>
@@ -279,7 +279,7 @@ function NGOs() {
       {aiOpen && (
         <div className="mt-6 border border-foreground bg-card p-5 relative">
           <button onClick={() => setAiOpen(false)} className="absolute top-2 right-2 p-1 opacity-60 hover:opacity-100"><X className="w-3.5 h-3.5" /></button>
-          <div className="flex items-center gap-2 font-serif text-xl">
+          <div className="flex items-center gap-2 text-xl">
             <Sparkles className="h-4 w-4 text-[color:var(--color-primary)]" /> AI suggestions
           </div>
           {aiQuery.isFetching && (

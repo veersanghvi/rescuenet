@@ -74,7 +74,7 @@ function Track() {
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl mx-auto">
       <div className="border-t-4 border-foreground pt-3">
         <div className="eyebrow">Section T · Live tracking</div>
-        <h1 className="font-serif text-5xl md:text-6xl mt-1 leading-none">Track a case.</h1>
+        <h1 className="text-5xl md:text-6xl mt-1 leading-none">Track a case.</h1>
         <p className="text-sm text-muted-foreground mt-2">Enter your private code. Updates arrive live.</p>
       </div>
 
@@ -96,7 +96,7 @@ function Track() {
         <div className="mt-8 border border-dashed border-foreground/50 p-8 text-center flex flex-col items-center gap-3">
           <AlertCircle className="w-8 h-8 text-muted-foreground" />
           <div>
-            <p className="font-serif text-2xl">Case not found</p>
+            <p className="text-2xl">Case not found</p>
             <p className="text-sm text-muted-foreground mt-1">Double-check your tracking code and try again.</p>
           </div>
         </div>
@@ -127,7 +127,7 @@ function Track() {
           </article>
 
           <section className="border border-foreground bg-card p-5">
-            <h2 className="font-serif text-2xl flex items-center gap-2">
+            <h2 className="text-2xl flex items-center gap-2">
               <Radio className="w-4 h-4 text-[color:var(--color-primary)] animate-pulse" /> Live timeline
             </h2>
             <div className="mt-4">

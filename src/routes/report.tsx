@@ -152,7 +152,7 @@ function Report() {
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="max-w-xl mx-auto py-12">
         <div className="border-t-4 border-foreground pt-3">
           <div className="eyebrow">Confirmation · Filed</div>
-          <h1 className="font-serif text-5xl md:text-6xl mt-1">Case submitted.</h1>
+          <h1 className="text-5xl md:text-6xl mt-1">Case submitted.</h1>
           <p className="text-sm text-muted-foreground mt-2">
             Save this code. It's how you'll track your case privately.
           </p>
@@ -170,7 +170,7 @@ function Report() {
           </button>
         </div>
         <div className="mt-3 grid gap-2">
-          <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 bg-[#25D366] text-white px-4 py-3 font-mono text-xs uppercase tracking-widest">
+          <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 bg-[#25D366] text-primary-foreground px-4 py-3 font-mono text-xs uppercase tracking-widest">
             <MessageCircle className="h-4 w-4" /> Share on WhatsApp
           </a>
           <button
@@ -184,7 +184,7 @@ function Report() {
           </button>
           <button
             onClick={() => nav({ to: "/cases/$id", params: { id: submitted.id }, search: { token: submitted.token } })}
-            className="inline-flex items-center justify-center gap-2 bg-[color:var(--color-primary)] text-white px-4 py-3 font-mono text-xs uppercase tracking-widest"
+            className="inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-4 py-3 font-mono text-xs uppercase tracking-widest"
           >
             Track my case →
           </button>
@@ -204,12 +204,12 @@ function Report() {
       {/* Masthead */}
       <div className="border-t-4 border-foreground pt-3">
         <div className="eyebrow flex items-center gap-2">
-          <span className="grid h-4 w-4 place-items-center bg-[color:var(--color-primary)] text-white">
+          <span className="grid h-4 w-4 place-items-center bg-primary text-primary-foreground">
             <Siren className="h-2.5 w-2.5" />
           </span>
           Emergency Report Form · 45 seconds
         </div>
-        <h1 className="font-serif text-5xl md:text-6xl mt-1 leading-none">Report a rescue.</h1>
+        <h1 className="text-5xl md:text-6xl mt-1 leading-none">Report a rescue.</h1>
         <p className="text-sm text-muted-foreground mt-2">Under a minute. AI can triage from your photo.</p>
       </div>
 
@@ -332,7 +332,7 @@ function Report() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-[color:var(--color-primary)] text-white py-3 font-mono text-sm uppercase tracking-widest inline-flex items-center justify-center gap-2 hover:opacity-95 disabled:opacity-60"
+          className="w-full bg-primary text-primary-foreground py-3 font-mono text-sm uppercase tracking-widest inline-flex items-center justify-center gap-2 hover:opacity-95 disabled:opacity-60"
         >
           {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Submitting…</> : <><Siren className="h-4 w-4" /> Submit rescue case</>}
         </button>

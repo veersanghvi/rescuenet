@@ -22,7 +22,7 @@ function FirstAid() {
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="max-w-4xl mx-auto">
       <div className="border-t-4 border-foreground pt-3">
         <div className="eyebrow">Manual · Field first-aid</div>
-        <h1 className="font-serif text-5xl md:text-6xl mt-1 leading-none">Until help arrives.</h1>
+        <h1 className="text-5xl md:text-6xl mt-1 leading-none">Until help arrives.</h1>
         <p className="text-sm text-muted-foreground mt-2">Calm, practical steps for the first ten minutes.</p>
       </div>
 
@@ -53,7 +53,7 @@ function FirstAid() {
 
       {guide ? (
         <>
-          {guide.summary && <p className="mt-4 font-serif text-xl italic text-muted-foreground">{guide.summary}</p>}
+          {guide.summary && <p className="mt-4 text-xl italic text-muted-foreground">{guide.summary}</p>}
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             <GuideCard chapter="I" title="Do now" tone="success" icon={<Shield className="w-4 h-4" />} items={guide.urgent ?? []} />
             <GuideCard chapter="II" title="Avoid" tone="danger" icon={<Ban className="w-4 h-4" />} items={guide.avoid ?? []} />
@@ -76,10 +76,10 @@ function FirstAid() {
           )}
 
           <div className="mt-6 border border-dashed border-foreground/50 p-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="font-serif text-lg">
+            <div className="text-lg">
               If you can, file the rescue report now — responders locate you faster.
             </div>
-            <Link to="/report" className="inline-flex items-center gap-2 bg-[color:var(--color-primary)] text-white px-4 py-2 font-mono text-xs uppercase tracking-widest hover:opacity-90">
+            <Link to="/report" className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 font-mono text-xs uppercase tracking-widest hover:opacity-90">
               <Siren className="w-3.5 h-3.5" /> Open report form
             </Link>
           </div>
