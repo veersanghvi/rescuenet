@@ -249,6 +249,56 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_case_by_token: {
+        Args: { _token: string }
+        Returns: {
+          assigned_to: string | null
+          created_at: string
+          description: string
+          id: string
+          latitude: number | null
+          location_text: string
+          longitude: number | null
+          photo_url: string | null
+          priority: Database["public"]["Enums"]["case_priority"]
+          reporter_contact: string | null
+          reporter_name: string | null
+          reporter_token: string
+          species: string
+          status: Database["public"]["Enums"]["case_status"]
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "cases"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      get_lost_found_by_token: {
+        Args: { _token: string }
+        Returns: {
+          contact: string
+          contact_name: string | null
+          contact_phone: string | null
+          created_at: string
+          description: string
+          id: string
+          last_seen_at: string | null
+          location_text: string
+          photo_url: string | null
+          post_token: string
+          post_type: Database["public"]["Enums"]["lf_type"]
+          species: string
+          status: Database["public"]["Enums"]["lf_status"]
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "lost_found"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

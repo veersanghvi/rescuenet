@@ -12,16 +12,18 @@ import { toast } from "sonner";
 import { getSignedPhotoUrl } from "@/lib/photos";
 import { z } from "zod";
 
+const CASE_PUBLIC_COLS = "id, species, description, location_text, latitude, longitude, photo_url, status, priority, created_at, updated_at";
+
 const caseQuery = (id: string) => queryOptions({
   queryKey: ["case", id],
   queryFn: async () => {
     const [c, u] = await Promise.all([
-      supabase.from("cases").select("*").eq("id", id).maybeSingle(),
+      supabase.from("cases").select(CASE_PUBLIC_COLS).eq("id", id).maybeSingle(),
       supabase.from("case_updates").select("*").eq("case_id", id).order("created_at", { ascending: false }),
     ]);
     if (c.error) throw c.error;
     if (!c.data) throw new Error("not found");
-    return { case: c.data, updates: u.data ?? [] };
+    return { case: c.data as any, updates: u.data ?? [] };
   },
 });
 
@@ -47,8 +49,8 @@ function CaseDetail() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-
-  const isReporter = !!token && token === data.case.reporter_token;
+  const [reporterInfo, setReporterInfo] = useState<{ reporter_name: string | null; reporter_contact: string | null } | null>(null);
+  const [isReporter, setIsReporter] = useState(false);
 
   useEffect(() => {
     if (data.case.photo_url) getSignedPhotoUrl(data.case.photo_url).then(setPhotoUrl);
@@ -58,8 +60,21 @@ function CaseDetail() {
       if (r?.some(x => x.role === "admin")) setRole("admin");
       else if (r?.some(x => x.role === "volunteer")) setRole("volunteer");
       else setRole("user");
+      // Volunteers/admins can fetch reporter fields directly
+      const { data: full } = await supabase.from("cases").select("reporter_name, reporter_contact").eq("id", id).maybeSingle();
+      if (full) setReporterInfo({ reporter_name: full.reporter_name, reporter_contact: full.reporter_contact });
     });
-  }, [data.case.photo_url]);
+    // Reporter token flow: verify token via RPC and unlock reporter info
+    if (token) {
+      supabase.rpc("get_case_by_token", { _token: token }).then(({ data: rows }) => {
+        const row = Array.isArray(rows) ? rows[0] : rows;
+        if (row && row.id === id) {
+          setIsReporter(true);
+          setReporterInfo({ reporter_name: row.reporter_name, reporter_contact: row.reporter_contact });
+        }
+      });
+    }
+  }, [data.case.photo_url, id, token]);
 
   const canManage = role === "admin" || role === "volunteer";
 
@@ -179,11 +194,13 @@ function CaseDetail() {
         </div>
 
         <aside className="space-y-4">
-          <div className="rounded-lg border border-border bg-card p-4">
-            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Reporter</div>
-            <div className="mt-2 text-sm">{c.reporter_name || "Anonymous"}</div>
-            {c.reporter_contact && <div className="text-xs text-muted-foreground">{c.reporter_contact}</div>}
-          </div>
+          {reporterInfo && (
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Reporter</div>
+              <div className="mt-2 text-sm">{reporterInfo.reporter_name || "Anonymous"}</div>
+              {reporterInfo.reporter_contact && <div className="text-xs text-muted-foreground">{reporterInfo.reporter_contact}</div>}
+            </div>
+          )}
           <div className="rounded-lg border border-border bg-card p-4">
             <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Need to help?</div>
             <p className="mt-2 text-sm">Sign in as a volunteer to be assigned to nearby cases.</p>

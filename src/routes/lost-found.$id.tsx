@@ -10,25 +10,27 @@ import { toast } from "sonner";
 import { ArrowLeft, MapPin, Phone } from "lucide-react";
 import { format } from "date-fns";
 
-const postQuery = (token: string) => queryOptions({
-  queryKey: ["lost_found", token],
+const PUBLIC_COLS = "id, post_type, species, description, location_text, contact, contact_name, contact_phone, photo_url, status, last_seen_at, created_at";
+
+const postQuery = (id: string) => queryOptions({
+  queryKey: ["lost_found", id],
   queryFn: async () => {
-    const { data, error } = await supabase.from("lost_found").select("*").eq("post_token", token).maybeSingle();
+    const { data, error } = await supabase.from("lost_found").select(PUBLIC_COLS).eq("id", id).maybeSingle();
     if (error) throw error;
     if (!data) throw new Error("not found");
     return data;
   },
 });
 
-export const Route = createFileRoute("/lost-found/$token")({
+export const Route = createFileRoute("/lost-found/$id")({
   head: () => ({ meta: [{ title: "Lost & found post — Rescuenet" }] }),
-  loader: ({ context, params }) => { context.queryClient.ensureQueryData(postQuery(params.token)); },
+  loader: ({ context, params }) => { context.queryClient.ensureQueryData(postQuery(params.id)); },
   component: PostDetail,
 });
 
 function PostDetail() {
-  const { token } = Route.useParams();
-  const { data } = useSuspenseQuery(postQuery(token));
+  const { id } = Route.useParams();
+  const { data } = useSuspenseQuery(postQuery(id));
   const [photo, setPhoto] = useState<string | null>(null);
   const qc = useQueryClient();
 
@@ -40,7 +42,7 @@ function PostDetail() {
     const { error } = await supabase.from("lost_found").update({ status }).eq("id", data.id);
     if (error) return toast.error(error.message);
     toast.success("Status updated");
-    qc.invalidateQueries({ queryKey: ["lost_found", token] });
+    qc.invalidateQueries({ queryKey: ["lost_found", id] });
   };
 
   return (

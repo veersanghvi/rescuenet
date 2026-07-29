@@ -119,6 +119,7 @@ function Report() {
         photo_path = await uploadCasePhoto(file);
         if (!photo_path) toast.warning("Photo upload failed — case will be created without photo");
       }
+      const reporter_token = crypto.randomUUID();
       const { data, error } = await supabase
         .from("cases")
         .insert({
@@ -127,16 +128,17 @@ function Report() {
           location_text: parsed.data.location_text,
           reporter_name: parsed.data.reporter_name || null,
           reporter_contact: parsed.data.reporter_contact || null,
+          reporter_token,
           priority: parsed.data.priority,
           latitude: coords?.lat ?? null,
           longitude: coords?.lng ?? null,
           photo_url: photo_path,
         })
-        .select("id, reporter_token")
+        .select("id")
         .single();
       if (error) throw error;
       toast.success("Rescue case created");
-      setSubmitted({ id: data.id, token: data.reporter_token });
+      setSubmitted({ id: data.id, token: reporter_token });
     } catch (err) {
       console.error(err);
       toast.error("Could not create case. Try again.");

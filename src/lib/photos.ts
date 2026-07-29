@@ -1,21 +1,35 @@
-import { supabase } from "@/integrations/supabase/client";
+import { uploadCasePhotoFn, getSignedPhotoUrlFn } from "./photos.functions";
+
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
 
 export async function uploadCasePhoto(file: File): Promise<string | null> {
-  const ext = file.name.split(".").pop() || "jpg";
-  const path = `${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage.from("case-photos").upload(path, file, {
-    contentType: file.type,
-    upsert: false,
-  });
-  if (error) {
-    console.error("upload error", error);
+  try {
+    const dataUrl = await fileToDataUrl(file);
+    const res = await uploadCasePhotoFn({ data: { dataUrl } });
+    if ("error" in res) {
+      console.error("upload error", res.error);
+      return null;
+    }
+    return res.path;
+  } catch (e) {
+    console.error("upload error", e);
     return null;
   }
-  return path;
 }
 
 export async function getSignedPhotoUrl(path: string | null | undefined): Promise<string | null> {
   if (!path) return null;
-  const { data } = await supabase.storage.from("case-photos").createSignedUrl(path, 3600);
-  return data?.signedUrl ?? null;
+  try {
+    const res = await getSignedPhotoUrlFn({ data: { path } });
+    return res.url;
+  } catch {
+    return null;
+  }
 }

@@ -9,10 +9,12 @@ import { formatDistanceToNow } from "date-fns";
 import { Plus, MapPin, Search, Phone, X } from "lucide-react";
 import { z } from "zod";
 
+const LF_PUBLIC_COLS = "id, post_type, species, description, location_text, contact, contact_name, contact_phone, photo_url, status, last_seen_at, created_at";
+
 const lfQuery = queryOptions({
   queryKey: ["lost_found"],
   queryFn: async () => {
-    const { data, error } = await supabase.from("lost_found").select("*").order("created_at", { ascending: false }).limit(200);
+    const { data, error } = await supabase.from("lost_found").select(LF_PUBLIC_COLS).order("created_at", { ascending: false }).limit(200);
     if (error) throw error;
     return data;
   },
@@ -136,8 +138,8 @@ function LostFound() {
         {filtered.map((p, i) => (
           <Link
             key={p.id}
-            to="/lost-found/$token"
-            params={{ token: p.post_token }}
+            to="/lost-found/$id"
+            params={{ id: p.id }}
             className="border border-foreground bg-card p-4 flex flex-col hover:bg-foreground hover:text-background transition-colors group"
           >
             <div className="flex items-baseline justify-between gap-2">

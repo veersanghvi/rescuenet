@@ -19,7 +19,7 @@ import { Route as CasesRouteImport } from './routes/cases'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as LostFoundTokenRouteImport } from './routes/lost-found.$token'
+import { Route as LostFoundIdRouteImport } from './routes/lost-found.$id'
 import { Route as CasesIdRouteImport } from './routes/cases.$id'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
@@ -73,9 +73,9 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LostFoundTokenRoute = LostFoundTokenRouteImport.update({
-  id: '/$token',
-  path: '/$token',
+const LostFoundIdRoute = LostFoundIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
   getParentRoute: () => LostFoundRoute,
 } as any)
 const CasesIdRoute = CasesIdRouteImport.update({
@@ -106,7 +106,7 @@ export interface FileRoutesByFullPath {
   '/track': typeof TrackRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/cases/$id': typeof CasesIdRoute
-  '/lost-found/$token': typeof LostFoundTokenRoute
+  '/lost-found/$id': typeof LostFoundIdRoute
   '/api/public/health': typeof ApiPublicHealthRoute
 }
 export interface FileRoutesByTo {
@@ -121,7 +121,7 @@ export interface FileRoutesByTo {
   '/track': typeof TrackRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/cases/$id': typeof CasesIdRoute
-  '/lost-found/$token': typeof LostFoundTokenRoute
+  '/lost-found/$id': typeof LostFoundIdRoute
   '/api/public/health': typeof ApiPublicHealthRoute
 }
 export interface FileRoutesById {
@@ -138,7 +138,7 @@ export interface FileRoutesById {
   '/track': typeof TrackRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/cases/$id': typeof CasesIdRoute
-  '/lost-found/$token': typeof LostFoundTokenRoute
+  '/lost-found/$id': typeof LostFoundIdRoute
   '/api/public/health': typeof ApiPublicHealthRoute
 }
 export interface FileRouteTypes {
@@ -155,7 +155,7 @@ export interface FileRouteTypes {
     | '/track'
     | '/dashboard'
     | '/cases/$id'
-    | '/lost-found/$token'
+    | '/lost-found/$id'
     | '/api/public/health'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -170,7 +170,7 @@ export interface FileRouteTypes {
     | '/track'
     | '/dashboard'
     | '/cases/$id'
-    | '/lost-found/$token'
+    | '/lost-found/$id'
     | '/api/public/health'
   id:
     | '__root__'
@@ -186,7 +186,7 @@ export interface FileRouteTypes {
     | '/track'
     | '/_authenticated/dashboard'
     | '/cases/$id'
-    | '/lost-found/$token'
+    | '/lost-found/$id'
     | '/api/public/health'
   fileRoutesById: FileRoutesById
 }
@@ -276,11 +276,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/lost-found/$token': {
-      id: '/lost-found/$token'
-      path: '/$token'
-      fullPath: '/lost-found/$token'
-      preLoaderRoute: typeof LostFoundTokenRouteImport
+    '/lost-found/$id': {
+      id: '/lost-found/$id'
+      path: '/$id'
+      fullPath: '/lost-found/$id'
+      preLoaderRoute: typeof LostFoundIdRouteImport
       parentRoute: typeof LostFoundRoute
     }
     '/cases/$id': {
@@ -329,11 +329,11 @@ const CasesRouteChildren: CasesRouteChildren = {
 const CasesRouteWithChildren = CasesRoute._addFileChildren(CasesRouteChildren)
 
 interface LostFoundRouteChildren {
-  LostFoundTokenRoute: typeof LostFoundTokenRoute
+  LostFoundIdRoute: typeof LostFoundIdRoute
 }
 
 const LostFoundRouteChildren: LostFoundRouteChildren = {
-  LostFoundTokenRoute: LostFoundTokenRoute,
+  LostFoundIdRoute: LostFoundIdRoute,
 }
 
 const LostFoundRouteWithChildren = LostFoundRoute._addFileChildren(
