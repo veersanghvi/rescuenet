@@ -147,7 +147,7 @@ function NGOs() {
         <button
           onClick={() => (loc ? setUseLoc((v) => !v) : request())}
           className={`inline-flex items-center gap-2 px-3 py-2 border font-mono text-[11px] uppercase tracking-widest transition-colors ${
-            origin ? "bg-primary text-primary-foreground border-[color:var(--color-primary)]" : "border-foreground/40 hover:border-foreground"
+            origin ? "bg-primary text-primary-foreground border-primary" : "border-foreground/40 hover:border-foreground"
           }`}
         >
           <Navigation className="h-3.5 w-3.5" />

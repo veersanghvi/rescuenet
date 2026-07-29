@@ -170,7 +170,7 @@ function Report() {
           </button>
         </div>
         <div className="mt-3 grid gap-2">
-          <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 bg-[#25D366] text-primary-foreground px-4 py-3 font-mono text-xs uppercase tracking-widest">
+          <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 bg-[#25D366] text-white px-4 py-3 font-mono text-xs uppercase tracking-widest">
             <MessageCircle className="h-4 w-4" /> Share on WhatsApp
           </a>
           <button
