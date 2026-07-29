@@ -120,7 +120,7 @@ export function MultiMap({
             <Popup>
               <div className="text-sm">
                 <div className="font-semibold">{p.title}</div>
-                {p.subtitle && <div className="text-xs text-slate-600">{p.subtitle}</div>}
+                {p.subtitle && <div className="text-xs text-muted-foreground">{p.subtitle}</div>}
                 {p.href && (
                   <a href={p.href} className="text-xs text-[#2A9D8F] font-semibold mt-1 inline-block">Open →</a>
                 )}
