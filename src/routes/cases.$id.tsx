@@ -194,11 +194,13 @@ function CaseDetail() {
         </div>
 
         <aside className="space-y-4">
-          <div className="rounded-lg border border-border bg-card p-4">
-            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Reporter</div>
-            <div className="mt-2 text-sm">{c.reporter_name || "Anonymous"}</div>
-            {c.reporter_contact && <div className="text-xs text-muted-foreground">{c.reporter_contact}</div>}
-          </div>
+          {reporterInfo && (
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Reporter</div>
+              <div className="mt-2 text-sm">{reporterInfo.reporter_name || "Anonymous"}</div>
+              {reporterInfo.reporter_contact && <div className="text-xs text-muted-foreground">{reporterInfo.reporter_contact}</div>}
+            </div>
+          )}
           <div className="rounded-lg border border-border bg-card p-4">
             <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Need to help?</div>
             <p className="mt-2 text-sm">Sign in as a volunteer to be assigned to nearby cases.</p>
