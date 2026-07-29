@@ -49,8 +49,8 @@ function CaseDetail() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-
-  const isReporter = !!token && token === data.case.reporter_token;
+  const [reporterInfo, setReporterInfo] = useState<{ reporter_name: string | null; reporter_contact: string | null } | null>(null);
+  const [isReporter, setIsReporter] = useState(false);
 
   useEffect(() => {
     if (data.case.photo_url) getSignedPhotoUrl(data.case.photo_url).then(setPhotoUrl);
@@ -60,8 +60,21 @@ function CaseDetail() {
       if (r?.some(x => x.role === "admin")) setRole("admin");
       else if (r?.some(x => x.role === "volunteer")) setRole("volunteer");
       else setRole("user");
+      // Volunteers/admins can fetch reporter fields directly
+      const { data: full } = await supabase.from("cases").select("reporter_name, reporter_contact").eq("id", id).maybeSingle();
+      if (full) setReporterInfo({ reporter_name: full.reporter_name, reporter_contact: full.reporter_contact });
     });
-  }, [data.case.photo_url]);
+    // Reporter token flow: verify token via RPC and unlock reporter info
+    if (token) {
+      supabase.rpc("get_case_by_token", { _token: token }).then(({ data: rows }) => {
+        const row = Array.isArray(rows) ? rows[0] : rows;
+        if (row && row.id === id) {
+          setIsReporter(true);
+          setReporterInfo({ reporter_name: row.reporter_name, reporter_contact: row.reporter_contact });
+        }
+      });
+    }
+  }, [data.case.photo_url, id, token]);
 
   const canManage = role === "admin" || role === "volunteer";
 
