@@ -274,7 +274,7 @@ function Dashboard() {
                 '''Do not make any visual modifications. The phrases I write are commands to understand what I want, not to be written down. Understand their content well, then execute what is required.'''
                                         
                                             
-                                            add volunteer account creation in the admin dashboard
+                                            nga why is signup not working for users?
               </p>
               
               <form 
