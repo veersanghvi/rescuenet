@@ -37,7 +37,7 @@ type AbuseReportRow = {
   description: string;
   location_text: string;
   photo_url: string | null;
-  status: "pending" | "verified" | "dismissed";
+  status: "reported" | "under_review" | "verified" | "rejected";
   ai_analysis: any;
   created_at: string;
   reporter_session_id: string;
@@ -64,7 +64,7 @@ function Dashboard() {
   const [filter, setFilter] = useState<"open" | "mine" | "all">("open");
   const [statusFilter, setStatusFilter] = useState<"all" | Status>("all");
   const [priorityFilter, setPriorityFilter] = useState<"all" | "critical" | "high" | "medium" | "low">("all");
-  const [abuseStatusFilter, setAbuseStatusFilter] = useState<"all" | "pending" | "verified" | "dismissed">("pending");
+  const [abuseStatusFilter, setAbuseStatusFilter] = useState<"all" | "reported" | "verified" | "rejected">("reported");
 
   const load = async () => {
     const { data: u } = await supabase.auth.getUser();
@@ -181,9 +181,9 @@ function Dashboard() {
   };
 
   const dismissAbuse = async (id: string) => {
-    const { error } = await supabase.from("abuse_reports").update({ status: "dismissed" }).eq("id", id);
+    const { error } = await supabase.from("abuse_reports").update({ status: "rejected" }).eq("id", id);
     if (error) return toast.error(error.message);
-    toast.success("Report dismissed");
+    toast.success("Report rejected");
     load();
   };
 
@@ -258,9 +258,9 @@ function Dashboard() {
               <SelectTrigger className="w-[180px] h-8 text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All statuses</SelectItem>
-                <SelectItem value="pending">Pending Review</SelectItem>
+                <SelectItem value="reported">Reported</SelectItem>
                 <SelectItem value="verified">Verified</SelectItem>
-                <SelectItem value="dismissed">Dismissed</SelectItem>
+                <SelectItem value="rejected">Rejected</SelectItem>
               </SelectContent>
             </Select>
             <span className="text-xs text-muted-foreground ml-auto">
@@ -276,7 +276,7 @@ function Dashboard() {
                   <div className="flex justify-between items-start">
                     <div>
                       <div className="flex items-center gap-2 mb-2">
-                        <Badge variant={report.status === "pending" ? "destructive" : "outline"}>
+                        <Badge variant={report.status === "reported" ? "destructive" : "outline"}>
                           {report.status.toUpperCase()}
                         </Badge>
                         <span className="text-xs text-muted-foreground">
