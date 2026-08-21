@@ -13,6 +13,12 @@ export const getMerchandiseFn = createServerFn({ method: "GET" })
     return data;
   });
 
+export const getCoinsBalanceFn = createServerFn({ method: "GET" })
+  .handler(async () => {
+    // This would normally check session, returning 0 for now
+    return { balance: 0 };
+  });
+
 export const redeemMerchFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => MerchInput.parse(d))
   .handler(async ({ data }) => {

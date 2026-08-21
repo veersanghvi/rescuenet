@@ -9,7 +9,7 @@ import { SPECIES } from "@/lib/rescue-data";
 import { uploadCasePhoto } from "@/lib/photos";
 import { compressImage, fileToDataUrl } from "@/lib/photo-compress";
 import { triageFromPhoto, type TriageResult } from "@/lib/triage.functions";
-import { Siren, MapPin, Loader2, CheckCircle2, Copy, HeartPulse, Sparkles, Share2, MessageCircle, Navigation } from "lucide-react";
+import { Siren, MapPin, Loader2, CheckCircle2, Copy, HeartPulse, Sparkles, Share2, MessageCircle, Navigation, ShieldCheck } from "lucide-react";
 import { useLocation } from "@/lib/location-context";
 
 const RescueMap = lazy(() => import("@/components/rescue-map").then((m) => ({ default: m.RescueMap })));

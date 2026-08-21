@@ -62,11 +62,3 @@ export const analyzeAbuseReportFn = createServerFn({ method: "POST" })
       throw e;
     }
   });
-
-export const getCoinsBalanceFn = createServerFn({ method: "GET" })
-  .handler(async () => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    // In a real app, we'd get the user from the session middleware.
-    // This is a placeholder for the logic.
-    return { balance: 0 };
-  });
