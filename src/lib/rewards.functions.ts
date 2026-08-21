@@ -15,7 +15,8 @@ export const getMerchandiseFn = createServerFn({ method: "GET" })
 
 export const getCoinsBalanceFn = createServerFn({ method: "GET" })
   .handler(async () => {
-    // This would normally check session, returning 0 for now
+    // In a real MVP, we'd check session or local device ID.
+    // For now, return a placeholder balance.
     return { balance: 0 };
   });
 
