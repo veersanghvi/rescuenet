@@ -44,6 +44,7 @@ function Report() {
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locationText, setLocationText] = useState("");
   const [submitted, setSubmitted] = useState<{ id: string; token: string } | null>(null);
+  const [reportType, setReportType] = useState<"rescue" | "abuse">("rescue");
   const [mounted, setMounted] = useState(false);
   const [species, setSpecies] = useState("Dog");
   const [priority, setPriority] = useState<"low" | "medium" | "high" | "critical">("medium");
@@ -205,14 +206,36 @@ function Report() {
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl mx-auto">
       {/* Masthead */}
       <div className="border-t-4 border-foreground pt-3">
-        <div className="eyebrow flex items-center gap-2">
-          <span className="grid h-4 w-4 place-items-center bg-primary text-primary-foreground">
-            <Siren className="h-2.5 w-2.5" />
-          </span>
-          Emergency Report Form · 45 seconds
+        <div className="flex items-center justify-between">
+          <div className="eyebrow flex items-center gap-2">
+            <span className="grid h-4 w-4 place-items-center bg-primary text-primary-foreground">
+              <Siren className="h-2.5 w-2.5" />
+            </span>
+            Emergency Portal · 45 seconds
+          </div>
+          <div className="flex border border-foreground/20 p-0.5 rounded-lg bg-secondary/30">
+            <button
+              onClick={() => setReportType("rescue")}
+              className={`px-3 py-1 text-[10px] font-mono uppercase tracking-widest rounded-md transition-all ${reportType === "rescue" ? "bg-foreground text-background" : "text-muted-foreground"}`}
+            >
+              Rescue
+            </button>
+            <button
+              onClick={() => setReportType("abuse")}
+              className={`px-3 py-1 text-[10px] font-mono uppercase tracking-widest rounded-md transition-all ${reportType === "abuse" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+            >
+              Abuse
+            </button>
+          </div>
         </div>
-        <h1 className="text-5xl md:text-6xl mt-1 leading-none">Report a rescue.</h1>
-        <p className="text-sm text-muted-foreground mt-2">Under a minute. AI can triage from your photo.</p>
+        <h1 className="text-5xl md:text-6xl mt-2 leading-none">
+          {reportType === "rescue" ? "Report a rescue." : "Report abuse."}
+        </h1>
+        <p className="text-sm text-muted-foreground mt-2">
+          {reportType === "rescue" 
+            ? "Under a minute. AI can triage from your photo." 
+            : "Fully anonymous. Peer-reviewed by verified volunteers. Earn rewards."}
+        </p>
       </div>
 
       {/* Location banner */}
@@ -232,7 +255,15 @@ function Report() {
         </button>
       </div>
 
-      <form onSubmit={submit} className="mt-6 border border-foreground bg-card p-6 space-y-5">
+      <form onSubmit={submit} className={`mt-6 border ${reportType === "abuse" ? "border-primary/60 shadow-[0_0_50px_-12px_rgba(255,59,48,0.2)]" : "border-foreground"} bg-card p-6 space-y-5 transition-all`}>
+        {reportType === "abuse" && (
+          <div className="bg-primary/5 border border-primary/20 p-3 flex items-start gap-3 mb-4">
+            <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+            <div className="text-xs text-primary/80 leading-relaxed font-mono uppercase tracking-tight">
+              <b>Anonymous Mode Active:</b> No personal information is required. Your session ID will be used to credit rewards upon verification.
+            </div>
+          </div>
+        )}
         <Field label="Photo" hint="Recommended — enables AI triage">
           <input
             id="photo"
@@ -334,9 +365,9 @@ function Report() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-primary text-primary-foreground py-3 font-mono text-sm uppercase tracking-widest inline-flex items-center justify-center gap-2 hover:opacity-95 disabled:opacity-60"
+          className={`w-full ${reportType === "abuse" ? "bg-foreground text-background" : "bg-primary text-primary-foreground"} py-3 font-mono text-sm uppercase tracking-widest inline-flex items-center justify-center gap-2 hover:opacity-95 disabled:opacity-60 transition-colors`}
         >
-          {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Submitting…</> : <><Siren className="h-4 w-4" /> Submit rescue case</>}
+          {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Submitting…</> : reportType === "abuse" ? <><ShieldCheck className="h-4 w-4" /> File Anonymous Report</> : <><Siren className="h-4 w-4" /> Submit rescue case</>}
         </button>
       </form>
     </motion.div>

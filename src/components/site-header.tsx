@@ -11,6 +11,7 @@ const NAV = [
   { to: "/track", label: "Track" },
   { to: "/lost-found", label: "Lost & Found" },
   { to: "/first-aid", label: "First Aid" },
+  { to: "/rewards", label: "Rewards" },
 ];
 
 export function SiteHeader() {
