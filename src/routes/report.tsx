@@ -234,12 +234,14 @@ function ReportPage() {
           </div>
           <div className="flex border border-foreground/20 p-0.5 rounded-lg bg-secondary/30">
             <button
+              type="button"
               onClick={() => setReportType("rescue")}
               className={`px-3 py-1 text-[10px] font-mono uppercase tracking-widest rounded-md transition-all ${reportType === "rescue" ? "bg-foreground text-background" : "text-muted-foreground"}`}
             >
               Rescue
             </button>
             <button
+              type="button"
               onClick={() => setReportType("abuse")}
               className={`px-3 py-1 text-[10px] font-mono uppercase tracking-widest rounded-md transition-all ${reportType === "abuse" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
             >

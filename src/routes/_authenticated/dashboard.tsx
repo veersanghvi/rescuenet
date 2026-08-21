@@ -179,7 +179,7 @@ function Dashboard() {
     const { error } = await supabase.rpc("verify_abuse_report", { 
       report_id: id, 
       volunteer_id: userId,
-      notes: reviewNotes[id] || null
+      notes: reviewNotes[id] || undefined
     });
     if (error) return toast.error(error.message);
     toast.success("Report verified and rewarded!");
@@ -192,7 +192,7 @@ function Dashboard() {
     const { error } = await supabase.rpc("reject_abuse_report", { 
       report_id: id, 
       volunteer_id: userId,
-      notes: reviewNotes[id] || null
+      notes: reviewNotes[id] || undefined
     });
     if (error) return toast.error(error.message);
     toast.success("Report rejected");
