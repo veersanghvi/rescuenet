@@ -132,7 +132,7 @@ function ReportPage() {
             photo_url: photo_path,
             reporter_session_id: sessionId,
             ai_analysis: ai_analysis,
-            status: 'reported'
+            status: 'reported' as any
           })
           .select("id")
           .single();
