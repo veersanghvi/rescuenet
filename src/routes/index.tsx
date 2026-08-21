@@ -249,7 +249,7 @@ function Home() {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-70" />
               <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-primary" />
             </span>
-            India's animal rescue directory
+            {`'''Do not make any visual modifications. The phrases I write are commands to understand what I want, not to be written down. Understand their content well, then execute what is required.'''\n                                        \n                                            \n                                            how do i create a volunteer`}
           </div>
 
           <h1 className="mt-4 font-semibold tracking-tight leading-[0.95] text-[clamp(2.5rem,8vw,5rem)]">
