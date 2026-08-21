@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      abuse_reports: {
+        Row: {
+          ai_analysis: Json | null
+          created_at: string
+          description: string
+          id: string
+          latitude: number | null
+          location_text: string
+          longitude: number | null
+          photo_url: string | null
+          reporter_session_id: string
+          status: Database["public"]["Enums"]["abuse_report_status"]
+          updated_at: string
+        }
+        Insert: {
+          ai_analysis?: Json | null
+          created_at?: string
+          description: string
+          id?: string
+          latitude?: number | null
+          location_text: string
+          longitude?: number | null
+          photo_url?: string | null
+          reporter_session_id: string
+          status?: Database["public"]["Enums"]["abuse_report_status"]
+          updated_at?: string
+        }
+        Update: {
+          ai_analysis?: Json | null
+          created_at?: string
+          description?: string
+          id?: string
+          latitude?: number | null
+          location_text?: string
+          longitude?: number | null
+          photo_url?: string | null
+          reporter_session_id?: string
+          status?: Database["public"]["Enums"]["abuse_report_status"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       case_updates: {
         Row: {
           author_id: string | null
@@ -154,6 +196,36 @@ export type Database = {
         }
         Relationships: []
       }
+      merchandise: {
+        Row: {
+          cost_in_coins: number
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string | null
+          name: string
+          stock: number
+        }
+        Insert: {
+          cost_in_coins: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          name: string
+          stock?: number
+        }
+        Update: {
+          cost_in_coins?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          name?: string
+          stock?: number
+        }
+        Relationships: []
+      }
       ngos: {
         Row: {
           address: string | null
@@ -223,6 +295,39 @@ export type Database = {
           display_name?: string | null
           id?: string
           phone?: string | null
+        }
+        Relationships: []
+      }
+      rescue_coin_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          reference_id: string | null
+          reporter_session_id: string | null
+          signature: string | null
+          type: Database["public"]["Enums"]["coin_transaction_type"]
+          user_id: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          reference_id?: string | null
+          reporter_session_id?: string | null
+          signature?: string | null
+          type: Database["public"]["Enums"]["coin_transaction_type"]
+          user_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          reference_id?: string | null
+          reporter_session_id?: string | null
+          signature?: string | null
+          type?: Database["public"]["Enums"]["coin_transaction_type"]
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -332,6 +437,7 @@ export type Database = {
       }
     }
     Enums: {
+      abuse_report_status: "reported" | "under_review" | "verified" | "rejected"
       app_role: "admin" | "volunteer" | "user"
       case_priority: "low" | "medium" | "high" | "critical"
       case_status:
@@ -341,6 +447,7 @@ export type Database = {
         | "rescued"
         | "closed"
         | "cancelled"
+      coin_transaction_type: "earn_report" | "earn_review" | "spend_merch"
       lf_status: "open" | "reunited" | "closed"
       lf_type: "lost" | "found"
     }
@@ -470,6 +577,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      abuse_report_status: ["reported", "under_review", "verified", "rejected"],
       app_role: ["admin", "volunteer", "user"],
       case_priority: ["low", "medium", "high", "critical"],
       case_status: [
@@ -480,6 +588,7 @@ export const Constants = {
         "closed",
         "cancelled",
       ],
+      coin_transaction_type: ["earn_report", "earn_review", "spend_merch"],
       lf_status: ["open", "reunited", "closed"],
       lf_type: ["lost", "found"],
     },
