@@ -5,10 +5,12 @@ import { analyzeAbuseReportFn } from "@/lib/abuse.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { useLocation } from "@/lib/location-context";
 import { triageFromPhoto } from "@/lib/triage.functions";
-import { SPECIES, PRIORITIES } from "@/lib/rescue-data";
+import { SPECIES } from "@/lib/rescue-data";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Siren, MapPin, Loader2, CheckCircle2, Copy, HeartPulse, Sparkles, Share2, MessageCircle, Navigation, ShieldCheck } from "lucide-react";
+
+const PRIORITIES = ["low", "medium", "high", "critical"] as const;
 
 const schema = z.object({
   species: z.string().min(1, "Please select species"),
@@ -64,7 +66,7 @@ function ReportPage() {
   const triage = useServerFn(triageFromPhoto);
   const analyzeAbuse = useServerFn(analyzeAbuseReportFn);
   const { loc, request, status: locStatus } = useLocation();
-  const coords = loc?.coords;
+  const coords = loc ? { lat: loc.lat, lng: loc.lng } : null;
 
   useEffect(() => { setMounted(true); }, []);
 
@@ -80,9 +82,9 @@ function ReportPage() {
         const dataUrl = await fileToDataUrl(f);
         const res = await triage({ data: { photoDataUrl: dataUrl } });
         if (res.species) setSpecies(res.species);
-        if (res.priority) setPriority(res.priority as any);
-        if (res.ai_reasoning) setDescription(prev => prev ? `${prev}\n\nAI Observation: ${res.ai_reasoning}` : `AI Observation: ${res.ai_reasoning}`);
-        toast.info("AI Triage complete", { description: `Detected ${res.species} (${res.priority})` });
+        if (res.severity) setPriority(res.severity as any);
+        if (res.condition_summary) setDescription(prev => prev ? `${prev}\n\nAI Observation: ${res.condition_summary}` : `AI Observation: ${res.condition_summary}`);
+        toast.info("AI Triage complete", { description: `Detected ${res.species} (${res.severity})` });
       } catch (err) {
         console.error("AI Triage failed:", err);
       } finally {
@@ -336,12 +338,12 @@ function ReportPage() {
               name="location_text"
               required
               placeholder="Landmarks, street name, area..."
-              defaultValue={loc?.city ? `${loc.city}, ${loc.area || ""}` : ""}
+              defaultValue={loc?.label || ""}
               className="w-full bg-background border border-border rounded-lg p-2.5 pl-10 text-sm focus:ring-1 focus:ring-primary outline-none"
             />
             <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
           </div>
-          {locStatus === "ready" && (
+          {locStatus === "granted" && (
             <p className="text-[10px] text-success font-mono uppercase flex items-center gap-1.5 mt-1">
               <Navigation className="h-2.5 w-2.5" /> GPS Coordinates Captured
             </p>
