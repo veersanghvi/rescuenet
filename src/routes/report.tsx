@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, lazy, Suspense, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { analyzeAbuseReportFn } from "@/lib/abuse.functions";
 import { motion } from "framer-motion";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -37,6 +38,7 @@ export const Route = createFileRoute("/report")({
 function Report() {
   const nav = useNavigate();
   const triage = useServerFn(triageFromPhoto);
+  const analyzeAbuse = useServerFn(analyzeAbuseReportFn);
   const { loc, request, status: locStatus } = useLocation();
 
   const [loading, setLoading] = useState(false);
@@ -107,42 +109,80 @@ function Report() {
     setLoading(true);
     try {
       const form = new FormData(e.currentTarget);
-      const parsed = schema.safeParse({
-        ...Object.fromEntries(form),
-        species, priority, description,
-      });
-      if (!parsed.success) {
-        toast.error(parsed.error.issues[0].message);
-        return;
-      }
+      const data = Object.fromEntries(form);
+      
       let photo_path: string | null = null;
       if (file) {
         photo_path = await uploadCasePhoto(file);
-        if (!photo_path) toast.warning("Photo upload failed — case will be created without photo");
       }
+
       const reporter_token = crypto.randomUUID();
-      const { data, error } = await supabase
-        .from("cases")
-        .insert({
-          species: parsed.data.species,
-          description: parsed.data.description,
-          location_text: parsed.data.location_text,
-          reporter_name: parsed.data.reporter_name || null,
-          reporter_contact: parsed.data.reporter_contact || null,
-          reporter_token,
-          priority: parsed.data.priority,
-          latitude: coords?.lat ?? null,
-          longitude: coords?.lng ?? null,
-          photo_url: photo_path,
-        })
-        .select("id")
-        .single();
-      if (error) throw error;
-      toast.success("Rescue case created");
-      setSubmitted({ id: data.id, token: reporter_token });
+      const sessionId = localStorage.getItem("report_session_id") || crypto.randomUUID();
+      localStorage.setItem("report_session_id", sessionId);
+
+      if (reportType === "abuse") {
+        // AI Analysis first
+        let ai_analysis = null;
+        try {
+          const photoUrl = file ? await fileToDataUrl(file) : undefined;
+          ai_analysis = await analyzeAbuse({ data: { 
+            description: description,
+            photoDataUrl: photoUrl 
+          }});
+        } catch (e) {
+          console.error("AI Analysis failed", e);
+        }
+
+        const { data: report, error } = await supabase
+          .from("abuse_reports")
+          .insert({
+            description: description,
+            location_text: (data.location_text as string) || "Unknown",
+            latitude: coords?.lat ?? null,
+            longitude: coords?.lng ?? null,
+            photo_url: photo_path,
+            reporter_session_id: sessionId,
+            ai_analysis: ai_analysis,
+          })
+          .select("id")
+          .single();
+
+        if (error) throw error;
+        toast.success("Anonymous abuse report filed");
+        setSubmitted({ id: report.id, token: reporter_token });
+      } else {
+        const parsed = schema.safeParse({
+          ...data,
+          species, priority, description,
+        });
+        if (!parsed.success) {
+          toast.error(parsed.error.issues[0].message);
+          return;
+        }
+
+        const { data: res, error } = await supabase
+          .from("cases")
+          .insert({
+            species: parsed.data.species,
+            description: parsed.data.description,
+            location_text: parsed.data.location_text,
+            reporter_name: parsed.data.reporter_name || null,
+            reporter_contact: parsed.data.reporter_contact || null,
+            reporter_token,
+            priority: parsed.data.priority,
+            latitude: coords?.lat ?? null,
+            longitude: coords?.lng ?? null,
+            photo_url: photo_path,
+          })
+          .select("id")
+          .single();
+        if (error) throw error;
+        toast.success("Rescue case created");
+        setSubmitted({ id: res.id, token: reporter_token });
+      }
     } catch (err) {
       console.error(err);
-      toast.error("Could not create case. Try again.");
+      toast.error("Could not submit. Try again.");
     } finally {
       setLoading(false);
     }
