@@ -1,106 +1,93 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, lazy, Suspense, useEffect } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { analyzeAbuseReportFn } from "@/lib/abuse.functions";
-import { motion } from "framer-motion";
-import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
-import { SPECIES } from "@/lib/rescue-data";
-import { uploadCasePhoto } from "@/lib/photos";
-import { compressImage, fileToDataUrl } from "@/lib/photo-compress";
-import { triageFromPhoto, type TriageResult } from "@/lib/triage.functions";
-import { Siren, MapPin, Loader2, CheckCircle2, Copy, HeartPulse, Sparkles, Share2, MessageCircle, Navigation, ShieldCheck } from "lucide-react";
 import { useLocation } from "@/lib/location-context";
-
-const RescueMap = lazy(() => import("@/components/rescue-map").then((m) => ({ default: m.RescueMap })));
+import { triageFromPhoto } from "@/lib/triage.functions";
+import { SPECIES, PRIORITIES } from "@/lib/rescue-data";
+import { z } from "zod";
+import { toast } from "sonner";
+import { Siren, MapPin, Loader2, CheckCircle2, Copy, HeartPulse, Sparkles, Share2, MessageCircle, Navigation, ShieldCheck } from "lucide-react";
 
 const schema = z.object({
-  species: z.string().min(1),
-  description: z.string().trim().min(10, "Please describe what you see (10+ chars)").max(1000),
-  location_text: z.string().trim().min(3, "Add a location").max(300),
-  reporter_name: z.string().trim().max(100).optional().or(z.literal("")),
-  reporter_contact: z.string().trim().max(100).optional().or(z.literal("")),
-  priority: z.enum(["low", "medium", "high", "critical"]),
+  species: z.string().min(1, "Please select species"),
+  description: z.string().min(10, "Please describe the situation"),
+  location_text: z.string().min(5, "Please provide location details"),
+  reporter_name: z.string().optional(),
+  reporter_contact: z.string().optional(),
+  priority: z.enum(PRIORITIES),
 });
 
 export const Route = createFileRoute("/report")({
-  ssr: false,
   head: () => ({
     meta: [
-      { title: "Report a rescue — rescuenear.me" },
-      { name: "description", content: "Report an injured or stranded animal in under a minute. AI triage from your photo." },
+      { title: "Report Emergency — rescuenear.me" },
+      { name: "description", content: "Fast anonymous animal rescue reporting with AI triage." },
     ],
   }),
-  component: Report,
+  component: ReportPage,
 });
 
-function Report() {
-  const nav = useNavigate();
-  const triage = useServerFn(triageFromPhoto);
-  const analyzeAbuse = useServerFn(analyzeAbuseReportFn);
-  const { loc, request, status: locStatus } = useLocation();
+async function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
 
+async function uploadCasePhoto(file: File): Promise<string | null> {
+  const ext = file.name.split(".").pop();
+  const path = `${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from("case-photos").upload(path, file);
+  if (error) {
+    console.error("Upload error:", error);
+    return null;
+  }
+  return path;
+}
+
+function ReportPage() {
   const [loading, setLoading] = useState(false);
+  const [species, setSpecies] = useState("");
+  const [priority, setPriority] = useState<typeof PRIORITIES[number]>("medium");
+  const [description, setDescription] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
-  const [locationText, setLocationText] = useState("");
+  const [preview, setPreview] = useState<string | null>(null);
+  const [triaging, setTriaging] = useState(false);
   const [submitted, setSubmitted] = useState<{ id: string; token: string } | null>(null);
   const [reportType, setReportType] = useState<"rescue" | "abuse">("rescue");
   const [mounted, setMounted] = useState(false);
-  const [species, setSpecies] = useState("Dog");
-  const [priority, setPriority] = useState<"low" | "medium" | "high" | "critical">("medium");
-  const [description, setDescription] = useState("");
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiResult, setAiResult] = useState<TriageResult | null>(null);
+  
+  const triage = useServerFn(triageFromPhoto);
+  const analyzeAbuse = useServerFn(analyzeAbuseReportFn);
+  const { loc, request, status: locStatus } = useLocation();
+  const coords = loc?.coords;
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => { setMounted(true); }, []);
 
-  // Auto-fill coords from global location once
-  useEffect(() => {
-    if (!coords && loc) {
-      setCoords({ lat: loc.lat, lng: loc.lng });
-      if (!locationText && loc.label) setLocationText(loc.label);
-    }
-  }, [loc, coords, locationText]);
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setFile(f);
+    setPreview(URL.createObjectURL(f));
 
-  const useMyLocation = () => {
-    if (loc) {
-      setCoords({ lat: loc.lat, lng: loc.lng });
-      if (loc.label && !locationText) setLocationText(loc.label);
-      toast.success("Location captured");
-    } else {
-      request();
-    }
-  };
-
-  const handleFile = async (f: File | null) => {
-    if (!f) { setFile(null); return; }
-    const compressed = await compressImage(f);
-    setFile(compressed);
-    setAiResult(null);
-  };
-
-  const runTriage = async () => {
-    if (!file) return toast.error("Add a photo first");
-    setAiLoading(true);
-    try {
-      const dataUrl = await fileToDataUrl(file);
-      const res = await triage({ data: { photoDataUrl: dataUrl, notes: description } });
-      setAiResult(res);
-      if ((SPECIES as readonly string[]).includes(res.species)) setSpecies(res.species);
-      const sevMap: Record<string, "low" | "medium" | "high" | "critical"> = {
-        low: "low", medium: "medium", high: "high", critical: "critical",
-      };
-      setPriority(sevMap[res.severity]);
-      const prefill = `${res.condition_summary}\n\nSuggested actions:\n- ${res.suggested_actions.join("\n- ")}`;
-      setDescription((d) => (d.length < 20 ? prefill : d));
-      toast.success("AI triage complete");
-    } catch (e) {
-      console.error(e);
-      toast.error("AI triage unavailable");
-    } finally {
-      setAiLoading(false);
+    if (reportType === "rescue") {
+      setTriaging(true);
+      try {
+        const dataUrl = await fileToDataUrl(f);
+        const res = await triage({ data: { photoDataUrl: dataUrl } });
+        if (res.species) setSpecies(res.species);
+        if (res.priority) setPriority(res.priority as any);
+        if (res.ai_reasoning) setDescription(prev => prev ? `${prev}\n\nAI Observation: ${res.ai_reasoning}` : `AI Observation: ${res.ai_reasoning}`);
+        toast.info("AI Triage complete", { description: `Detected ${res.species} (${res.priority})` });
+      } catch (err) {
+        console.error("AI Triage failed:", err);
+      } finally {
+        setTriaging(false);
+      }
     }
   };
 
@@ -121,14 +108,14 @@ function Report() {
       localStorage.setItem("report_session_id", sessionId);
 
       if (reportType === "abuse") {
-        // AI Analysis first
         let ai_analysis = null;
         try {
           const photoUrl = file ? await fileToDataUrl(file) : undefined;
-          ai_analysis = await analyzeAbuse({ data: { 
+          const res = await analyzeAbuse({ data: { 
             description: description,
             photoDataUrl: photoUrl 
           }});
+          ai_analysis = res;
         } catch (e) {
           console.error("AI Analysis failed", e);
         }
@@ -143,6 +130,7 @@ function Report() {
             photo_url: photo_path,
             reporter_session_id: sessionId,
             ai_analysis: ai_analysis,
+            status: 'reported'
           })
           .select("id")
           .single();
@@ -189,61 +177,50 @@ function Report() {
   };
 
   if (submitted) {
-    const trackUrl = `${window.location.origin}/cases/${submitted.id}?token=${submitted.token}`;
-    const shareText = `I just reported an animal rescue case. Track live status here: ${trackUrl}`;
     return (
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="max-w-xl mx-auto py-12">
-        <div className="border-t-4 border-foreground pt-3">
-          <div className="eyebrow">Confirmation · Filed</div>
-          <h1 className="text-5xl md:text-6xl mt-1">Case submitted.</h1>
-          <p className="text-sm text-muted-foreground mt-2">
-            Save this code. It's how you'll track your case privately.
+      <div className="mx-auto max-w-xl py-20 px-4 text-center">
+        <div className="flex justify-center mb-6">
+          <div className="h-20 w-20 rounded-full bg-success/10 border border-success/20 flex items-center justify-center">
+            <CheckCircle2 className="h-10 w-10 text-success" />
+          </div>
+        </div>
+        <h1 className="text-4xl font-bold tracking-tight">Report Received.</h1>
+        <p className="mt-4 text-muted-foreground">
+          {reportType === "abuse" 
+            ? "Your anonymous abuse report is being peer-reviewed. You will earn RescueCoins once verified."
+            : "Emergency services have been notified. A tracking token has been generated."}
+        </p>
+
+        <div className="mt-8 p-6 rounded-xl border border-border bg-card text-left">
+          <div className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mb-2">Your Tracking Token</div>
+          <div className="flex items-center justify-between gap-4 bg-muted/50 p-3 rounded-lg border border-border">
+            <code className="text-sm font-mono break-all">{submitted.token}</code>
+            <button onClick={() => {
+              navigator.clipboard.writeText(submitted.token);
+              toast.success("Token copied");
+            }} className="shrink-0 p-2 hover:bg-background rounded-md transition-colors">
+              <Copy className="h-4 w-4" />
+            </button>
+          </div>
+          <p className="mt-3 text-[10px] text-muted-foreground font-mono leading-tight">
+            SAVE THIS TOKEN. It is the only way to track progress or receive rewards anonymously.
           </p>
         </div>
-        <div className="mt-6 border border-foreground p-4 flex items-center justify-between gap-3 bg-card">
-          <div className="min-w-0">
-            <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Tracking code</div>
-            <div className="font-mono font-bold text-lg truncate">{submitted.token}</div>
-          </div>
-          <button
-            onClick={() => { navigator.clipboard.writeText(submitted.token); toast.success("Copied"); }}
-            className="border border-foreground px-3 py-2 hover:bg-foreground hover:text-background"
-          >
-            <Copy className="h-4 w-4" />
-          </button>
+
+        <div className="mt-10 flex flex-col sm:flex-row gap-3">
+          <Button asChild className="flex-1 bg-primary text-primary-foreground">
+            <Link to="/track" search={{ token: submitted.token }}>Track Live Status</Link>
+          </Button>
+          <Button variant="outline" asChild className="flex-1">
+            <Link to="/">Back to Home</Link>
+          </Button>
         </div>
-        <div className="mt-3 grid gap-2">
-          <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 bg-[#25D366] text-white px-4 py-3 font-mono text-xs uppercase tracking-widest">
-            <MessageCircle className="h-4 w-4" /> Share on WhatsApp
-          </a>
-          <button
-            onClick={async () => {
-              if (navigator.share) { try { await navigator.share({ title: "rescuenear.me case", text: shareText, url: trackUrl }); } catch {} }
-              else { navigator.clipboard.writeText(trackUrl); toast.success("Link copied"); }
-            }}
-            className="inline-flex items-center justify-center gap-2 border border-foreground px-4 py-3 font-mono text-xs uppercase tracking-widest hover:bg-foreground hover:text-background"
-          >
-            <Share2 className="h-4 w-4" /> Share tracking link
-          </button>
-          <button
-            onClick={() => nav({ to: "/cases/$id", params: { id: submitted.id }, search: { token: submitted.token } })}
-            className="inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-4 py-3 font-mono text-xs uppercase tracking-widest"
-          >
-            Track my case →
-          </button>
-          <Link to="/first-aid" className="inline-flex items-center justify-center gap-2 border border-foreground px-4 py-3 font-mono text-xs uppercase tracking-widest hover:bg-foreground hover:text-background">
-            <HeartPulse className="h-4 w-4" /> Until help arrives
-          </Link>
-        </div>
-        <div className="mt-6 flex items-center gap-2 text-[color:var(--color-success)]">
-          <CheckCircle2 className="h-4 w-4" /> <span className="font-mono text-xs uppercase tracking-widest">Filed and dispatched</span>
-        </div>
-      </motion.div>
+      </div>
     );
   }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl mx-auto">
+    <div className="mx-auto max-w-xl px-4 py-8">
       {/* Masthead */}
       <div className="border-t-4 border-foreground pt-3">
         <div className="flex items-center justify-between">
@@ -278,23 +255,6 @@ function Report() {
         </p>
       </div>
 
-      {/* Location banner */}
-      <div className={`mt-4 border ${loc ? "border-[color:var(--color-primary)]" : "border-dashed border-foreground/50"} p-3 flex items-center justify-between gap-3`}>
-        <div className="font-mono text-[11px] uppercase tracking-widest flex items-center gap-2 min-w-0">
-          <MapPin className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">
-            {loc ? `Anchored: ${loc.label ?? `${loc.lat.toFixed(3)}, ${loc.lng.toFixed(3)}`}` : locStatus === "denied" ? "Location denied" : "Location not set"}
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={useMyLocation}
-          className="shrink-0 inline-flex items-center gap-1 border border-foreground px-2 py-1 font-mono text-[10px] uppercase tracking-widest hover:bg-foreground hover:text-background"
-        >
-          <Navigation className="w-3 h-3" /> {loc ? "Use in form" : "Enable GPS"}
-        </button>
-      </div>
-
       <form onSubmit={submit} className={`mt-6 border ${reportType === "abuse" ? "border-primary/60 shadow-[0_0_50px_-12px_rgba(255,59,48,0.2)]" : "border-foreground"} bg-card p-6 space-y-5 transition-all`}>
         {reportType === "abuse" && (
           <div className="bg-primary/5 border border-primary/20 p-3 flex items-start gap-3 mb-4">
@@ -304,103 +264,102 @@ function Report() {
             </div>
           </div>
         )}
-        <Field label="Photo" hint="Recommended — enables AI triage">
-          <input
-            id="photo"
-            type="file"
-            accept="image/*"
-            capture="environment"
-            onChange={(e) => handleFile(e.target.files?.[0] ?? null)}
-            className="w-full border border-foreground/40 px-2 py-2 font-mono text-xs"
-          />
-          {file && (
-            <div className="mt-2 flex items-center justify-between gap-3 border border-foreground/40 p-3">
-              <div className="font-mono text-[11px] text-muted-foreground truncate">
-                {file.name} · {(file.size / 1024).toFixed(0)} KB
-              </div>
-              <button type="button" onClick={runTriage} disabled={aiLoading} className="inline-flex items-center gap-1 border border-foreground px-2 py-1 font-mono text-[10px] uppercase tracking-widest hover:bg-foreground hover:text-background disabled:opacity-50">
-                {aiLoading ? <><Loader2 className="h-3 w-3 animate-spin" /> Analyzing…</> : <><Sparkles className="h-3 w-3" /> AI triage</>}
-              </button>
-            </div>
-          )}
-          {aiResult && (
-            <div className="mt-3 border border-[color:var(--color-primary)]/60 p-3">
-              <div className="font-mono text-[10px] uppercase tracking-widest text-[color:var(--color-primary)] flex items-center gap-1">
-                <Sparkles className="h-3 w-3" /> AI assessment
-              </div>
-              <div className="mt-2 grid grid-cols-2 gap-2 font-mono text-[11px]">
-                <div><span className="text-muted-foreground">Species:</span> <b>{aiResult.species}</b></div>
-                <div><span className="text-muted-foreground">Severity:</span> <b className="uppercase">{aiResult.severity}</b></div>
-              </div>
-              <p className="mt-2 text-sm">{aiResult.condition_summary}</p>
-              <p className="mt-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Prefilled — edit anything before submitting.</p>
-            </div>
-          )}
-        </Field>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Species">
-            <select value={species} onChange={(e) => setSpecies(e.target.value)} className="w-full border border-foreground/40 px-2 py-2 font-mono text-sm bg-transparent">
-              {SPECIES.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-          </Field>
-          <Field label="Priority">
-            <select value={priority} onChange={(e) => setPriority(e.target.value as any)} className="w-full border border-foreground/40 px-2 py-2 font-mono text-sm bg-transparent">
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High — needs help today</option>
-              <option value="critical">Critical — life-threatening</option>
-            </select>
-          </Field>
-        </div>
-
-        <Field label="What's happening">
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={4}
-            placeholder="Injured, bleeding from left leg, unable to walk. Near the market entrance."
-            className="w-full border border-foreground/40 px-2 py-2 text-sm bg-transparent"
-            required
-          />
-        </Field>
-
-        <Field label="Pin the location">
-          <div className="flex gap-2">
-            <input
-              name="location_text"
-              value={locationText}
-              onChange={(e) => setLocationText(e.target.value)}
-              placeholder="Street, landmark, city"
-              required
-              className="flex-1 border border-foreground/40 px-2 py-2 text-sm bg-transparent"
-            />
-            <button type="button" onClick={useMyLocation} className="border border-foreground px-3 py-2 hover:bg-foreground hover:text-background" title="Use my GPS">
-              <MapPin className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="mt-2">
-            {mounted ? (
-              <Suspense fallback={<div className="h-[220px] border border-foreground bg-muted animate-pulse" />}>
-                <RescueMap value={coords} onChange={setCoords} />
-              </Suspense>
+        {/* Photo Upload */}
+        <div className="space-y-2">
+          <label className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Visual Evidence (Recommended)</label>
+          <div className="relative group cursor-pointer border border-dashed border-border hover:border-primary/50 rounded-xl overflow-hidden aspect-video bg-muted/30 flex items-center justify-center">
+            {preview ? (
+              <img src={preview} alt="Preview" className="w-full h-full object-cover" />
             ) : (
-              <div className="h-[220px] border border-foreground bg-muted" />
+              <div className="text-center p-6">
+                <div className="h-10 w-10 bg-background rounded-full flex items-center justify-center mx-auto mb-2 border border-border group-hover:border-primary/50">
+                  <Sparkles className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                </div>
+                <p className="text-xs text-muted-foreground">Click to upload or snap photo</p>
+                {reportType === "rescue" && <p className="text-[9px] text-primary mt-1 uppercase font-mono tracking-wider">AI will auto-fill details</p>}
+              </div>
+            )}
+            <input type="file" accept="image/*" onChange={handleFile} className="absolute inset-0 opacity-0 cursor-pointer" />
+            {triaging && (
+              <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex flex-col items-center justify-center">
+                <Loader2 className="h-8 w-8 text-primary animate-spin mb-2" />
+                <p className="text-xs font-mono uppercase tracking-widest animate-pulse">AI Triage Active…</p>
+              </div>
             )}
           </div>
-          <p className="mt-1 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-            {coords ? `GPS · ${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}` : "Tap the map to drop a pin, or hit the GPS button."}
-          </p>
-        </Field>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Your name (optional)">
-            <input name="reporter_name" maxLength={100} className="w-full border border-foreground/40 px-2 py-2 text-sm bg-transparent" />
-          </Field>
-          <Field label="Phone / email (optional)">
-            <input name="reporter_contact" maxLength={100} className="w-full border border-foreground/40 px-2 py-2 text-sm bg-transparent" />
-          </Field>
         </div>
+
+        {reportType === "rescue" && (
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Species</label>
+              <select 
+                value={species} 
+                onChange={(e) => setSpecies(e.target.value)}
+                className="w-full bg-background border border-border rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-primary outline-none"
+              >
+                <option value="">Select species</option>
+                {SPECIES.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <label className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Priority</label>
+              <select 
+                value={priority} 
+                onChange={(e) => setPriority(e.target.value as any)}
+                className="w-full bg-background border border-border rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-primary outline-none"
+              >
+                {PRIORITIES.map(p => <option key={p} value={p}>{p.toUpperCase()}</option>)}
+              </select>
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-2">
+          <label className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Description</label>
+          <textarea
+            name="description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            required
+            rows={reportType === "abuse" ? 6 : 3}
+            placeholder={reportType === "abuse" ? "Provide specific details of the abuse, neglect, or harm you witnessed..." : "Describe injury, behavior, or symptoms..."}
+            className="w-full bg-background border border-border rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-primary outline-none resize-none"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Location Details</label>
+          <div className="relative">
+            <input
+              name="location_text"
+              required
+              placeholder="Landmarks, street name, area..."
+              defaultValue={loc?.city ? `${loc.city}, ${loc.area || ""}` : ""}
+              className="w-full bg-background border border-border rounded-lg p-2.5 pl-10 text-sm focus:ring-1 focus:ring-primary outline-none"
+            />
+            <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+          </div>
+          {locStatus === "ready" && (
+            <p className="text-[10px] text-success font-mono uppercase flex items-center gap-1.5 mt-1">
+              <Navigation className="h-2.5 w-2.5" /> GPS Coordinates Captured
+            </p>
+          )}
+        </div>
+
+        {reportType === "rescue" && (
+          <div className="grid grid-cols-2 gap-4 pt-2">
+            <div className="space-y-2">
+              <label className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Your Name (Optional)</label>
+              <input name="reporter_name" className="w-full bg-background border border-border rounded-lg p-2.5 text-sm outline-none" />
+            </div>
+            <div className="space-y-2">
+              <label className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Contact Phone</label>
+              <input name="reporter_contact" className="w-full bg-background border border-border rounded-lg p-2.5 text-sm outline-none" />
+            </div>
+          </div>
+        )}
 
         <button
           type="submit"
@@ -410,18 +369,21 @@ function Report() {
           {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Submitting…</> : reportType === "abuse" ? <><ShieldCheck className="h-4 w-4" /> File Anonymous Report</> : <><Siren className="h-4 w-4" /> Submit rescue case</>}
         </button>
       </form>
-    </motion.div>
+
+      <div className="mt-8 text-center text-xs text-muted-foreground leading-relaxed">
+        <p>By reporting, you agree to our emergency protocols.</p>
+        <p className="mt-1">For urgent life-threatening situations, stay with the animal if safe.</p>
+      </div>
+    </div>
   );
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+function Button({ className, asChild, children, variant = "primary", ...props }: any) {
+  const Comp = asChild ? "span" : "button";
+  const styles = variant === "primary" ? "bg-primary text-primary-foreground" : "bg-transparent border border-border hover:bg-muted";
   return (
-    <label className="block">
-      <div className="flex items-baseline justify-between mb-1.5">
-        <span className="font-mono text-[10px] uppercase tracking-widest">{label}</span>
-        {hint && <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{hint}</span>}
-      </div>
+    <Comp className={`inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${styles} ${className}`} {...props}>
       {children}
-    </label>
+    </Comp>
   );
 }
