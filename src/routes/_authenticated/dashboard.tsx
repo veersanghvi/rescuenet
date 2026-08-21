@@ -41,6 +41,7 @@ type AbuseReportRow = {
   ai_analysis: any;
   created_at: string;
   reporter_session_id: string;
+  reviewer_notes?: string | null;
 };
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -58,6 +59,7 @@ function Dashboard() {
   const [email, setEmail] = useState<string>("");
   const [cases, setCases] = useState<CaseRow[]>([]);
   const [abuseReports, setAbuseReports] = useState<AbuseReportRow[]>([]);
+  const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
   const [pulseIds, setPulseIds] = useState<Set<string>>(new Set());
   const [ngoOpen, setNgoOpen] = useState(false);
   const [view, setView] = useState<"list" | "map">("list");
@@ -174,16 +176,27 @@ function Dashboard() {
 
   const verifyAbuse = async (id: string) => {
     if (!userId) return;
-    const { error } = await supabase.rpc("verify_abuse_report", { report_id: id, volunteer_id: userId });
+    const { error } = await supabase.rpc("verify_abuse_report", { 
+      report_id: id, 
+      volunteer_id: userId,
+      notes: reviewNotes[id] || null
+    });
     if (error) return toast.error(error.message);
-    toast.success("Report verified and reporter rewarded!");
+    toast.success("Report verified and rewarded!");
+    setReviewNotes(prev => { const n = {...prev}; delete n[id]; return n; });
     load();
   };
 
   const dismissAbuse = async (id: string) => {
-    const { error } = await supabase.from("abuse_reports").update({ status: "rejected" }).eq("id", id);
+    if (!userId) return;
+    const { error } = await supabase.rpc("reject_abuse_report", { 
+      report_id: id, 
+      volunteer_id: userId,
+      notes: reviewNotes[id] || null
+    });
     if (error) return toast.error(error.message);
     toast.success("Report rejected");
+    setReviewNotes(prev => { const n = {...prev}; delete n[id]; return n; });
     load();
   };
 
@@ -318,13 +331,31 @@ function Dashboard() {
                   )}
 
                   {report.status === "reported" && (
-                    <div className="mt-4 pt-4 border-t border-border flex gap-2">
-                      <Button size="sm" className="bg-success hover:bg-success/90 text-success-foreground" onClick={() => verifyAbuse(report.id)}>
-                        <ShieldCheck className="w-3 h-3 mr-2" /> Verify & Reward
-                      </Button>
-                      <Button size="sm" variant="outline" onClick={() => dismissAbuse(report.id)}>
-                        <AlertTriangle className="w-3 h-3 mr-2" /> Dismiss
-                      </Button>
+                    <div className="mt-4 pt-4 border-t border-border space-y-3">
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Reviewer Notes (Optional)</label>
+                        <Textarea 
+                          placeholder="Why are you verifying or rejecting this report?" 
+                          className="min-h-[60px] text-xs bg-muted/20"
+                          value={reviewNotes[report.id] || ""}
+                          onChange={(e) => setReviewNotes(prev => ({ ...prev, [report.id]: e.target.value }))}
+                        />
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" className="bg-success hover:bg-success/90 text-success-foreground" onClick={() => verifyAbuse(report.id)}>
+                          <ShieldCheck className="w-3 h-3 mr-2" /> Verify & Reward
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => dismissAbuse(report.id)}>
+                          <AlertTriangle className="w-3 h-3 mr-2" /> Reject
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {report.reviewer_notes && report.status !== "reported" && (
+                    <div className="mt-4 pt-4 border-t border-border">
+                      <p className="text-[10px] font-mono uppercase text-muted-foreground mb-1">Reviewer Feedback</p>
+                      <p className="text-xs italic text-muted-foreground">"{report.reviewer_notes}"</p>
                     </div>
                   )}
                 </div>

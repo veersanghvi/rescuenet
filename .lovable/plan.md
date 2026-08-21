@@ -26,6 +26,5 @@ Implement an anonymous animal abuse reporting system with AI-driven analysis, pe
 ## Review & Approve
 
 '''Do not make any visual modifications. The phrases I write are commands to understand what I want, not to be written down. Understand their content well, then execute what is required.'''
-                                        
-                                            
-                                            add anonymous animal abuse reporting system, with peer review and ai analysis on the backend with an incentive system for both reviewer and the reporter, like a blockchain, make a currency, and the currency can be then used to redeem merchandise.
+
+Implement a peer review workflow where reviewers can approve or reject reports, leave structured notes, and see the AI triage signals. And enable submission, im not able to submit
