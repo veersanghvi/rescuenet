@@ -448,15 +448,10 @@ export type Database = {
         Args: { notes?: string; report_id: string; volunteer_id: string }
         Returns: undefined
       }
-      verify_abuse_report:
-        | {
-            Args: { report_id: string; volunteer_id: string }
-            Returns: undefined
-          }
-        | {
-            Args: { notes?: string; report_id: string; volunteer_id: string }
-            Returns: undefined
-          }
+      verify_abuse_report: {
+        Args: { notes?: string; report_id: string; volunteer_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       abuse_report_status: "reported" | "under_review" | "verified" | "rejected"
