@@ -317,7 +317,7 @@ function Dashboard() {
                     </div>
                   )}
 
-                  {report.status === "pending" && (
+                  {report.status === "reported" && (
                     <div className="mt-4 pt-4 border-t border-border flex gap-2">
                       <Button size="sm" className="bg-success hover:bg-success/90 text-success-foreground" onClick={() => verifyAbuse(report.id)}>
                         <ShieldCheck className="w-3 h-3 mr-2" /> Verify & Reward
