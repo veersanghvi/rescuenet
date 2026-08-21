@@ -25,6 +25,7 @@ export type Database = {
           longitude: number | null
           photo_url: string | null
           reporter_session_id: string
+          reviewer_notes: string | null
           status: Database["public"]["Enums"]["abuse_report_status"]
           updated_at: string
           verified_at: string | null
@@ -40,6 +41,7 @@ export type Database = {
           longitude?: number | null
           photo_url?: string | null
           reporter_session_id: string
+          reviewer_notes?: string | null
           status?: Database["public"]["Enums"]["abuse_report_status"]
           updated_at?: string
           verified_at?: string | null
@@ -55,6 +57,7 @@ export type Database = {
           longitude?: number | null
           photo_url?: string | null
           reporter_session_id?: string
+          reviewer_notes?: string | null
           status?: Database["public"]["Enums"]["abuse_report_status"]
           updated_at?: string
           verified_at?: string | null
@@ -441,10 +444,19 @@ export type Database = {
           website: string
         }[]
       }
-      verify_abuse_report: {
-        Args: { report_id: string; volunteer_id: string }
+      reject_abuse_report: {
+        Args: { notes?: string; report_id: string; volunteer_id: string }
         Returns: undefined
       }
+      verify_abuse_report:
+        | {
+            Args: { report_id: string; volunteer_id: string }
+            Returns: undefined
+          }
+        | {
+            Args: { notes?: string; report_id: string; volunteer_id: string }
+            Returns: undefined
+          }
     }
     Enums: {
       abuse_report_status: "reported" | "under_review" | "verified" | "rejected"
