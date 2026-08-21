@@ -27,6 +27,8 @@ export type Database = {
           reporter_session_id: string
           status: Database["public"]["Enums"]["abuse_report_status"]
           updated_at: string
+          verified_at: string | null
+          verified_by: string | null
         }
         Insert: {
           ai_analysis?: Json | null
@@ -40,6 +42,8 @@ export type Database = {
           reporter_session_id: string
           status?: Database["public"]["Enums"]["abuse_report_status"]
           updated_at?: string
+          verified_at?: string | null
+          verified_by?: string | null
         }
         Update: {
           ai_analysis?: Json | null
@@ -53,6 +57,8 @@ export type Database = {
           reporter_session_id?: string
           status?: Database["public"]["Enums"]["abuse_report_status"]
           updated_at?: string
+          verified_at?: string | null
+          verified_by?: string | null
         }
         Relationships: []
       }
@@ -434,6 +440,10 @@ export type Database = {
           species_support: string[]
           website: string
         }[]
+      }
+      verify_abuse_report: {
+        Args: { report_id: string; volunteer_id: string }
+        Returns: undefined
       }
     }
     Enums: {
