@@ -11,8 +11,10 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SPECIES } from "@/lib/rescue-data";
 import { toast } from "sonner";
-import { LogOut, Plus, ShieldAlert, MapPin, Radio, List as ListIcon, Map as MapIcon, HandHelping } from "lucide-react";
+import { LogOut, Plus, ShieldAlert, MapPin, Radio, List as ListIcon, Map as MapIcon, HandHelping, ShieldCheck, AlertTriangle } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { analyzeAbuseReportFn } from "@/lib/abuse.functions";
+import { useServerFn } from "@tanstack/react-start";
 
 const MultiMap = lazy(() => import("@/components/rescue-map").then(m => ({ default: m.MultiMap })));
 
@@ -30,6 +32,17 @@ type CaseRow = {
   assigned_to: string | null;
 };
 
+type AbuseReportRow = {
+  id: string;
+  description: string;
+  location_text: string;
+  photo_url: string | null;
+  status: "reported" | "under_review" | "verified" | "rejected";
+  ai_analysis: any;
+  created_at: string;
+  reporter_session_id: string;
+};
+
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Live ops — Rescuenet" }] }),
   component: Dashboard,
@@ -44,12 +57,14 @@ function Dashboard() {
   const [userId, setUserId] = useState<string | null>(null);
   const [email, setEmail] = useState<string>("");
   const [cases, setCases] = useState<CaseRow[]>([]);
+  const [abuseReports, setAbuseReports] = useState<AbuseReportRow[]>([]);
   const [pulseIds, setPulseIds] = useState<Set<string>>(new Set());
   const [ngoOpen, setNgoOpen] = useState(false);
   const [view, setView] = useState<"list" | "map">("list");
   const [filter, setFilter] = useState<"open" | "mine" | "all">("open");
   const [statusFilter, setStatusFilter] = useState<"all" | Status>("all");
   const [priorityFilter, setPriorityFilter] = useState<"all" | "critical" | "high" | "medium" | "low">("all");
+  const [abuseStatusFilter, setAbuseStatusFilter] = useState<"all" | "reported" | "verified" | "rejected">("reported");
 
   const load = async () => {
     const { data: u } = await supabase.auth.getUser();
@@ -65,6 +80,14 @@ function Dashboard() {
       .order("created_at", { ascending: false })
       .limit(200);
     setCases((c as CaseRow[]) ?? []);
+    
+    if (roles.has("admin") || roles.has("volunteer")) {
+      const { data: ar } = await supabase
+        .from("abuse_reports")
+        .select("*")
+        .order("created_at", { ascending: false });
+      setAbuseReports((ar as AbuseReportRow[]) ?? []);
+    }
   };
 
   useEffect(() => { load(); }, []);
@@ -149,6 +172,21 @@ function Dashboard() {
     setNgoOpen(false);
   };
 
+  const verifyAbuse = async (id: string) => {
+    if (!userId) return;
+    const { error } = await supabase.rpc("verify_abuse_report", { report_id: id, volunteer_id: userId });
+    if (error) return toast.error(error.message);
+    toast.success("Report verified and reporter rewarded!");
+    load();
+  };
+
+  const dismissAbuse = async (id: string) => {
+    const { error } = await supabase.from("abuse_reports").update({ status: "rejected" }).eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success("Report rejected");
+    load();
+  };
+
   const filtered = useMemo(() => {
     return cases.filter(c => {
       if (statusFilter !== "all" && c.status !== statusFilter) return false;
@@ -210,8 +248,94 @@ function Dashboard() {
       <Tabs defaultValue="cases" className="mt-8">
         <TabsList>
           <TabsTrigger value="cases">Cases queue</TabsTrigger>
+          {(role === "admin" || role === "volunteer") && <TabsTrigger value="abuse">Abuse Review</TabsTrigger>}
           {role === "admin" && <TabsTrigger value="ngos">NGO management</TabsTrigger>}
         </TabsList>
+
+        <TabsContent value="abuse" className="mt-4">
+          <div className="flex gap-2 items-center mb-4">
+            <Select value={abuseStatusFilter} onValueChange={(v) => setAbuseStatusFilter(v as any)}>
+              <SelectTrigger className="w-[180px] h-8 text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                <SelectItem value="reported">Reported</SelectItem>
+                <SelectItem value="verified">Verified</SelectItem>
+                <SelectItem value="rejected">Rejected</SelectItem>
+              </SelectContent>
+            </Select>
+            <span className="text-xs text-muted-foreground ml-auto">
+              Verified reports award 100 RC to the reporter.
+            </span>
+          </div>
+
+          <div className="grid gap-4">
+            {abuseReports
+              .filter(r => abuseStatusFilter === "all" || r.status === abuseStatusFilter)
+              .map(report => (
+                <div key={report.id} className="bg-card border border-border p-5 rounded-xl">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <Badge variant={report.status === "reported" ? "destructive" : "outline"}>
+                          {report.status.toUpperCase()}
+                        </Badge>
+                        <span className="text-xs text-muted-foreground">
+                          {formatDistanceToNow(new Date(report.created_at), { addSuffix: true })}
+                        </span>
+                      </div>
+                      <p className="text-sm font-medium leading-relaxed">{report.description}</p>
+                      <div className="flex items-center gap-1 text-xs text-muted-foreground mt-2">
+                        <MapPin className="w-3 h-3" /> {report.location_text}
+                      </div>
+                    </div>
+                    {report.photo_url && (
+                      <img 
+                        src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/case-photos/${report.photo_url}`} 
+                        alt="Evidence" 
+                        className="w-24 h-24 object-cover rounded-lg border border-border ml-4"
+                      />
+                    )}
+                  </div>
+
+                  {report.ai_analysis && (
+                    <div className="mt-4 bg-primary/5 border border-primary/20 p-3 rounded-lg">
+                      <div className="flex items-center gap-2 mb-1">
+                        <ShieldCheck className="w-4 h-4 text-primary" />
+                        <span className="text-xs font-mono font-bold uppercase tracking-wider text-primary">AI Analysis</span>
+                        <Badge className="ml-auto text-[10px] bg-primary/10 text-primary border-primary/20">
+                          Confidence: {(report.ai_analysis.ai_confidence * 100).toFixed(0)}%
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-primary/80 mb-2 italic">"{report.ai_analysis.summary}"</p>
+                      <div className="flex flex-wrap gap-1">
+                        {report.ai_analysis.indicators?.map((ind: string, i: number) => (
+                          <span key={i} className="text-[9px] bg-primary/10 px-1.5 py-0.5 rounded text-primary border border-primary/10">
+                            {ind}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {report.status === "reported" && (
+                    <div className="mt-4 pt-4 border-t border-border flex gap-2">
+                      <Button size="sm" className="bg-success hover:bg-success/90 text-success-foreground" onClick={() => verifyAbuse(report.id)}>
+                        <ShieldCheck className="w-3 h-3 mr-2" /> Verify & Reward
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => dismissAbuse(report.id)}>
+                        <AlertTriangle className="w-3 h-3 mr-2" /> Dismiss
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            {abuseReports.length === 0 && (
+              <div className="text-center py-10 border border-dashed border-border rounded-xl">
+                <p className="text-sm text-muted-foreground">No abuse reports found.</p>
+              </div>
+            )}
+          </div>
+        </TabsContent>
 
         <TabsContent value="cases" className="mt-4">
           {/* Filter bar */}

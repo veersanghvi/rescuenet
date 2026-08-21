@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as RewardsRouteImport } from './routes/rewards'
 import { Route as ReportRouteImport } from './routes/report'
 import { Route as NgosRouteImport } from './routes/ngos'
 import { Route as LostFoundRouteImport } from './routes/lost-found'
@@ -32,6 +33,11 @@ const TrackRoute = TrackRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RewardsRoute = RewardsRouteImport.update({
+  id: '/rewards',
+  path: '/rewards',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportRoute = ReportRouteImport.update({
@@ -102,6 +108,7 @@ export interface FileRoutesByFullPath {
   '/lost-found': typeof LostFoundRouteWithChildren
   '/ngos': typeof NgosRoute
   '/report': typeof ReportRoute
+  '/rewards': typeof RewardsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/track': typeof TrackRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -117,6 +124,7 @@ export interface FileRoutesByTo {
   '/lost-found': typeof LostFoundRouteWithChildren
   '/ngos': typeof NgosRoute
   '/report': typeof ReportRoute
+  '/rewards': typeof RewardsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/track': typeof TrackRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/lost-found': typeof LostFoundRouteWithChildren
   '/ngos': typeof NgosRoute
   '/report': typeof ReportRoute
+  '/rewards': typeof RewardsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/track': typeof TrackRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
@@ -151,6 +160,7 @@ export interface FileRouteTypes {
     | '/lost-found'
     | '/ngos'
     | '/report'
+    | '/rewards'
     | '/sitemap.xml'
     | '/track'
     | '/dashboard'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/lost-found'
     | '/ngos'
     | '/report'
+    | '/rewards'
     | '/sitemap.xml'
     | '/track'
     | '/dashboard'
@@ -182,6 +193,7 @@ export interface FileRouteTypes {
     | '/lost-found'
     | '/ngos'
     | '/report'
+    | '/rewards'
     | '/sitemap.xml'
     | '/track'
     | '/_authenticated/dashboard'
@@ -199,6 +211,7 @@ export interface RootRouteChildren {
   LostFoundRoute: typeof LostFoundRouteWithChildren
   NgosRoute: typeof NgosRoute
   ReportRoute: typeof ReportRoute
+  RewardsRoute: typeof RewardsRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TrackRoute: typeof TrackRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
@@ -218,6 +231,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rewards': {
+      id: '/rewards'
+      path: '/rewards'
+      fullPath: '/rewards'
+      preLoaderRoute: typeof RewardsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/report': {
@@ -349,6 +369,7 @@ const rootRouteChildren: RootRouteChildren = {
   LostFoundRoute: LostFoundRouteWithChildren,
   NgosRoute: NgosRoute,
   ReportRoute: ReportRoute,
+  RewardsRoute: RewardsRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TrackRoute: TrackRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
