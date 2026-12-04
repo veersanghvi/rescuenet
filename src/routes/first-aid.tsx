@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -20,11 +21,7 @@ function FirstAid() {
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="max-w-4xl mx-auto">
-      <div className="border-t-4 border-foreground pt-3">
-        <div className="eyebrow">Manual · Field first-aid</div>
-        <h1 className="text-5xl md:text-6xl mt-1 leading-none">Until help arrives.</h1>
-        <p className="text-sm text-muted-foreground mt-2">Calm, practical steps for the first ten minutes.</p>
-      </div>
+      <PageHeader eyebrow="First aid" title="Until help arrives" description="Calm, practical steps for the first ten minutes." />
 
       <div className="mt-6 border border-[color:var(--color-warning)] bg-[color:var(--color-warning)]/10 p-4 flex items-start gap-2">
         <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-[color:var(--color-warning)]" />

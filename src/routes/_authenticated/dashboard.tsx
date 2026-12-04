@@ -227,10 +227,10 @@ function Dashboard() {
   const mine = cases.filter(c => c.assigned_to === userId && !["rescued","closed","cancelled"].includes(c.status));
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl flex items-center gap-2">
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight flex items-center gap-2">
             <Radio className="h-6 w-6 text-primary animate-pulse" /> Live ops
           </h1>
           <p className="text-sm text-muted-foreground">

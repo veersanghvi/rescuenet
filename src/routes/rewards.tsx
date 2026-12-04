@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { getMerchandiseFn, getCoinsBalanceFn } from "@/lib/rewards.functions";
@@ -20,19 +21,9 @@ function RewardsPage() {
 
   return (
     <div className="space-y-10 pb-20">
-      <section className="relative -mx-4 sm:-mx-6 px-4 sm:px-6 pt-8 pb-10 overflow-hidden">
-        <div className="absolute inset-x-0 top-0 h-[300px] glow-primary pointer-events-none" aria-hidden />
+      <section className="relative">
         <div className="relative max-w-4xl">
-          <div className="eyebrow flex items-center gap-2">
-            <Ticket className="w-3 h-3 text-primary" />
-            Incentive System
-          </div>
-          <h1 className="mt-4 font-semibold tracking-tight text-5xl sm:text-7xl leading-none">
-            Your Rewards<span className="text-primary">.</span>
-          </h1>
-          <p className="mt-4 text-lg text-muted-foreground max-w-2xl">
-            Earn RescueCoins by reporting abuse and reviewing cases. Redeem them for gear that supports our mission.
-          </p>
+          <PageHeader eyebrow={<><Ticket className="w-3 h-3 text-primary" /> Rewards</>} title="Your rewards" description="Earn RescueCoins by reporting abuse and reviewing cases. Redeem them for gear that supports our mission." />
           
           <div className="mt-8 flex items-center gap-6">
             <div className="bg-card border border-primary/40 p-4 rounded-xl flex items-center gap-4">

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
@@ -69,11 +70,7 @@ function Track() {
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl mx-auto">
-      <div className="border-t-4 border-foreground pt-3">
-        <div className="eyebrow">Section T · Live tracking</div>
-        <h1 className="text-5xl md:text-6xl mt-1 leading-none">Track a case.</h1>
-        <p className="text-sm text-muted-foreground mt-2">Enter your private code. Updates arrive live.</p>
-      </div>
+      <PageHeader eyebrow="Live tracking" title="Track a case" description="Enter your private code. Updates arrive live." />
 
       <form onSubmit={lookup} className="mt-6 flex gap-2 border-b-2 border-foreground pb-3">
         <input

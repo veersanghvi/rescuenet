@@ -222,9 +222,9 @@ function ReportPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-8">
+    <div className="mx-auto w-full max-w-xl">
       {/* Masthead */}
-      <div className="border-t-4 border-foreground pt-3">
+      <div className="border-b border-border pb-5">
         <div className="flex items-center justify-between">
           <div className="eyebrow flex items-center gap-2">
             <span className="grid h-4 w-4 place-items-center bg-primary text-primary-foreground">
@@ -249,8 +249,8 @@ function ReportPage() {
             </button>
           </div>
         </div>
-        <h1 className="text-5xl md:text-6xl mt-2 leading-none">
-          {reportType === "rescue" ? "Report a rescue." : "Report abuse."}
+        <h1 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight leading-tight">
+          {reportType === "rescue" ? "Report a rescue" : "Report abuse"}
         </h1>
         <p className="text-sm text-muted-foreground mt-2">
           {reportType === "rescue" 
@@ -259,7 +259,7 @@ function ReportPage() {
         </p>
       </div>
 
-      <form onSubmit={submit} className={`mt-6 border ${reportType === "abuse" ? "border-primary/60 shadow-[0_0_50px_-12px_rgba(255,59,48,0.2)]" : "border-foreground"} bg-card p-6 space-y-5 transition-all`}>
+      <form onSubmit={submit} className={`mt-6 border ${reportType === "abuse" ? "border-primary/60" : "border-border"} rounded-xl bg-card p-6 space-y-5 transition-all`}>
         {reportType === "abuse" && (
           <div className="bg-primary/5 border border-primary/20 p-3 flex items-start gap-3 mb-4">
             <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />

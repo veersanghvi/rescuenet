@@ -7,7 +7,6 @@ import { useTheme } from "@/lib/theme-context";
 
 const NAV = [
   { to: "/ngos", label: "Directory" },
-  { to: "/report", label: "Report" },
   { to: "/track", label: "Track" },
   { to: "/lost-found", label: "Lost & Found" },
   { to: "/first-aid", label: "First Aid" },

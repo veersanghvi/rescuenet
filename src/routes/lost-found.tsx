@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -88,21 +89,13 @@ function LostFound() {
 
   return (
     <div>
-      <div className="border-t-4 border-foreground pt-3">
-        <div className="eyebrow">Section L · Reunions</div>
-        <div className="flex flex-wrap items-end justify-between gap-3 mt-1">
-          <div>
-            <h1 className="text-5xl md:text-6xl leading-none">Lost & Found.</h1>
-            <p className="text-sm text-muted-foreground mt-2">Help reunite pets with their families.</p>
-          </div>
+      <PageHeader eyebrow="Reunions" title="Lost & Found" description="Help reunite pets with their families." actions={
           <button
             onClick={() => setOpen(true)}
             className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2.5 font-mono text-xs uppercase tracking-widest hover:opacity-90"
           >
             <Plus className="h-4 w-4" /> New post
-          </button>
-        </div>
-      </div>
+          </button>} />
 
       {/* Filter bar */}
       <div className="mt-4 border-y border-foreground py-3 grid gap-3 md:grid-cols-[1fr_auto]">

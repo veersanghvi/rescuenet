@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -56,13 +57,8 @@ function Cases() {
   });
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl md:text-4xl">Active cases</h1>
-          <p className="text-sm text-muted-foreground">{filtered.length} of {data.length} shown</p>
-        </div>
-      </div>
+    <div>
+      <PageHeader eyebrow="Cases" title="Active cases" description={`${filtered.length} of ${data.length} shown`} />
       <div className="mt-6 grid gap-3 md:grid-cols-[1fr,180px,180px]">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

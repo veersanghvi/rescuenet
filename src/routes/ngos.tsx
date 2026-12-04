@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -115,15 +116,7 @@ function NGOs() {
   return (
     <div>
       {/* Header */}
-      <div className="border-t-4 border-foreground pt-3">
-        <div className="eyebrow">Section A · The Directory</div>
-        <div className="flex flex-wrap items-end justify-between gap-3 mt-1">
-          <h1 className="text-4xl md:text-6xl">NGOs</h1>
-          <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
-            {filtered.length} organizations{origin ? ` · within ${radius} km` : ""}
-          </div>
-        </div>
-      </div>
+      <PageHeader eyebrow="Directory" title="Rescue NGOs" description={`${filtered.length} organizations${origin ? ` within ${radius} km` : ""}`} />
 
       {/* Filter bar */}
       <div className="border-y border-foreground mt-4 py-3 grid gap-3 md:grid-cols-[1fr_180px_auto_auto]">
