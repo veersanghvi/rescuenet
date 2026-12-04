@@ -13,7 +13,7 @@ export function getFreeVisionOrTextModel(): {
       baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
       apiKey: geminiKey,
     });
-    return { model: provider("gemini-2.5-flash"), engine: "gemini" };
+    return { model: provider("gemini-3.5-flash-lite"), engine: "gemini" };
   }
 
   const openrouterKey = process.env.OPENROUTER_API_KEY;
