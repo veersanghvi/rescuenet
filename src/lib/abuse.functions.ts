@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateText, Output, NoObjectGeneratedError } from "ai";
+import { generateText, Output } from "ai";
 import { z } from "zod";
+import { analyzeAbuseRuleBased, type RuleAbuseOutput } from "./rule-triage";
 
 const AbuseInput = z.object({
   photoDataUrl: z.string().min(20).max(10_000_000).optional(),
@@ -15,52 +16,45 @@ const AbuseAnalysis = z.object({
   summary: z.string(),
 });
 
-export type AbuseAnalysisResult = z.infer<typeof AbuseAnalysis>;
+export type AbuseAnalysisResult = RuleAbuseOutput;
 
 export const analyzeAbuseReportFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => AbuseInput.parse(d))
-  .handler(async ({ data }): Promise<AbuseAnalysisResult | null> => {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) return null;
-    const { createLovableAiGateway } = await import("./ai-gateway.server");
-    const gateway = createLovableAiGateway(key);
-    const model = gateway("google/gemini-2.5-flash");
+  .handler(async ({ data }): Promise<AbuseAnalysisResult> => {
+    const { getFreeVisionOrTextModel } = await import("./free-ai.server");
+    const chosen = getFreeVisionOrTextModel();
 
-    const prompt = `You are a specialized animal welfare investigator. Analyze the following report and photo (if provided) for signs of intentional animal abuse or neglect.
-    
-    Report details: ${data.description}
-    
-    Rules:
-    - is_abuse_likely: boolean, true if the evidence suggests intentional harm or severe neglect.
-    - severity: low, medium, high, or critical.
-    - indicators: list specific signs of abuse seen or described (e.g., tethering injuries, malnutrition, physical trauma).
-    - ai_confidence: 0-1 score of your certainty.
-    - summary: a short, clinical summary of the findings.`;
+    if (chosen) {
+      const prompt = `You are an animal welfare investigator. Analyze the report and photo (if provided) for signs of intentional animal abuse or neglect.
 
-    try {
-      const content: Array<{ type: "text"; text: string } | { type: "image"; image: URL }> = [
-        { type: "text", text: prompt },
-      ];
-      if (data.photoDataUrl) {
-        content.push({ type: "image", image: new URL(data.photoDataUrl) });
+Report details: ${data.description}
+
+Rules:
+- is_abuse_likely: boolean
+- severity: low, medium, high, or critical
+- indicators: specific signs of abuse/neglect seen or described
+- ai_confidence: 0-1 score
+- summary: short clinical summary`;
+
+      try {
+        const content: Array<{ type: "text"; text: string } | { type: "image"; image: URL }> = [
+          { type: "text", text: prompt },
+        ];
+        if (data.photoDataUrl) {
+          content.push({ type: "image", image: new URL(data.photoDataUrl) });
+        }
+
+        const { output } = await generateText({
+          model: chosen.model,
+          output: Output.object({ schema: AbuseAnalysis }),
+          abortSignal: AbortSignal.timeout(8000),
+          messages: [{ role: "user", content }],
+        });
+        return AbuseAnalysis.parse(output);
+      } catch {
+        // Fall through to zero-cost deterministic risk scorer
       }
-
-      const { output } = await generateText({
-        model,
-        output: Output.object({ schema: AbuseAnalysis }),
-        messages: [{ role: "user", content }],
-      });
-      return AbuseAnalysis.parse(output);
-    } catch (e) {
-      if (NoObjectGeneratedError.isInstance(e)) {
-        return {
-          is_abuse_likely: false,
-          severity: "low",
-          indicators: ["Analysis failed"],
-          ai_confidence: 0,
-          summary: "AI analysis could not be completed for this report.",
-        };
-      }
-      throw e;
     }
+
+    return analyzeAbuseRuleBased(data.description, Boolean(data.photoDataUrl));
   });

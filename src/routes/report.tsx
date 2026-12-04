@@ -5,6 +5,7 @@ import { analyzeAbuseReportFn } from "@/lib/abuse.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { useLocation } from "@/lib/location-context";
 import { triageFromPhoto, type TriageResult } from "@/lib/triage.functions";
+import { ruleBasedTriage } from "@/lib/rule-triage";
 import { uploadCasePhoto } from "@/lib/photos";
 import { compressImage, fileToDataUrl } from "@/lib/photo-compress";
 import { getOrCreateReportSessionId, saveRecentCaseToken } from "@/lib/recent-tokens";
@@ -157,17 +158,22 @@ function ReportPage() {
       try {
         const dataUrl = await fileToDataUrl(compressed);
         const res = await triage({
-          data: { photoDataUrl: dataUrl, notes: description.slice(0, 500) || undefined },
+          data: {
+            photoDataUrl: dataUrl,
+            notes: description.slice(0, 500) || undefined,
+            speciesHint: species || undefined,
+          },
         });
         if (!res.unavailable) {
           setTriageResult(res);
-          if (res.species && (SPECIES as readonly string[]).includes(res.species))
+          if (res.species && (SPECIES as readonly string[]).includes(res.species) && !species) {
             setSpecies(res.species);
+          }
           if (res.severity) setPriority(res.severity);
-          if (res.condition_summary && !description.trim()) {
+          if (res.condition_summary && !description.trim() && res.engine !== "rule-based") {
             setDescription(res.condition_summary);
           }
-          toast.info("AI Triage ready", {
+          toast.info(res.engine === "rule-based" ? "Smart Triage ready" : "AI Triage ready", {
             description: `${res.species} · ${res.severity.toUpperCase()}`,
           });
         }
@@ -552,7 +558,7 @@ function ReportPage() {
                 <p className="text-sm font-medium">Tap to snap or upload a photo</p>
                 {reportType === "rescue" && (
                   <p className="text-xs text-primary mt-1 inline-flex items-center gap-1">
-                    <Sparkles className="w-3 h-3" /> AI will auto-detect species, urgency &amp;
+                    <Sparkles className="w-3 h-3" /> Smart triage auto-suggests urgency &amp;
                     first-aid tips
                   </p>
                 )}
@@ -580,7 +586,10 @@ function ReportPage() {
             <div className="rounded-lg border border-primary/30 bg-primary/5 p-3.5 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-primary inline-flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" /> AI Triage Assessment
+                  <Sparkles className="w-3.5 h-3.5" />{" "}
+                  {triageResult.engine === "rule-based"
+                    ? "Smart Triage Guidance"
+                    : "AI Triage Assessment"}
                 </span>
                 <span className="text-[11px] font-mono uppercase px-2 py-0.5 rounded bg-primary/15 text-primary">
                   {triageResult.species} · {triageResult.severity}
@@ -667,9 +676,28 @@ function ReportPage() {
 
         {/* 3. Description */}
         <div className="space-y-2">
-          <label htmlFor="report-desc" className="text-xs font-medium text-foreground block">
-            Situation Details <span className="text-primary">*</span>
-          </label>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="report-desc" className="text-xs font-medium text-foreground">
+              Situation Details <span className="text-primary">*</span>
+            </label>
+            {reportType === "rescue" && description.trim().length >= 6 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = ruleBasedTriage(description, species || undefined);
+                  setTriageResult(res);
+                  if (!species && res.species !== "Other") setSpecies(res.species);
+                  setPriority(res.severity);
+                  toast.info("Urgency & first-aid updated", {
+                    description: `${res.species} · ${res.severity.toUpperCase()}`,
+                  });
+                }}
+                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+              >
+                <Sparkles className="w-3 h-3" /> Auto-detect urgency &amp; steps
+              </button>
+            )}
+          </div>
           <textarea
             id="report-desc"
             value={description}

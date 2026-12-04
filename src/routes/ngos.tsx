@@ -377,7 +377,7 @@ function NGOs() {
                   onClick={runAi}
                   className="inline-flex items-center gap-2 rounded-lg bg-primary text-primary-foreground px-4 h-9 text-xs font-semibold hover:brightness-110"
                 >
-                  <Sparkles className="h-3.5 w-3.5" /> Ask AI to find one
+                  <Sparkles className="h-3.5 w-3.5" /> Search OpenStreetMap &amp; Helplines
                 </button>
               </div>
             </div>
@@ -495,7 +495,7 @@ function NGOs() {
         </div>
       )}
 
-      {/* AI Wider Search CTA */}
+      {/* Wider OpenStreetMap & Helplines Search CTA */}
       {view === "list" && filtered.length > 0 && (
         <div className="mt-8 rounded-xl border border-dashed border-border bg-card p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -503,7 +503,7 @@ function NGOs() {
               <Sparkles className="h-4 w-4 text-primary" /> Can't find the right NGO?
             </div>
             <p className="text-sm text-muted-foreground mt-0.5">
-              Ask AI to suggest local vets, wildlife rescuers, or municipal helplines.
+              Search live OpenStreetMap vet clinics, shelters, and national 1962 / 112 helplines.
             </p>
           </div>
           <button
@@ -511,7 +511,7 @@ function NGOs() {
             onClick={runAi}
             className="inline-flex items-center gap-2 rounded-lg border border-border bg-background hover:bg-secondary px-4 h-10 text-xs font-semibold transition-colors"
           >
-            <Sparkles className="h-3.5 w-3.5 text-primary" /> AI Search
+            <Sparkles className="h-3.5 w-3.5 text-primary" /> Wider Search
           </button>
         </div>
       )}
@@ -521,22 +521,22 @@ function NGOs() {
           <button
             type="button"
             onClick={() => setAiOpen(false)}
-            aria-label="Close AI suggestions"
+            aria-label="Close suggestions"
             className="absolute top-3 right-3 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary"
           >
             <X className="w-4 h-4" />
           </button>
           <div className="flex items-center gap-2 text-base font-semibold">
-            <Sparkles className="h-4 w-4 text-primary" /> AI Suggestions
+            <Sparkles className="h-4 w-4 text-primary" /> Local Vets, Shelters &amp; Helplines
           </div>
           {aiQuery.isFetching && (
             <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin text-primary" /> Searching local rescue
-              networks…
+              <Loader2 className="h-4 w-4 animate-spin text-primary" /> Searching OpenStreetMap
+              &amp; national helplines…
             </div>
           )}
           {aiQuery.error && (
-            <div className="mt-3 text-sm text-destructive">AI search failed. Please try again.</div>
+            <div className="mt-3 text-sm text-destructive">Lookup failed. Please try again.</div>
           )}
           {aiQuery.data?.error && (
             <div className="mt-3 text-sm text-muted-foreground">{aiQuery.data.error}</div>
@@ -547,7 +547,8 @@ function NGOs() {
             </div>
           )}
           <p className="mt-3 text-[11px] font-mono text-muted-foreground">
-            AI-generated · always verify phone numbers before calling.
+            OpenStreetMap live data + official national helplines · verify phone numbers before
+            calling.
           </p>
         </div>
       )}

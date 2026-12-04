@@ -8,6 +8,7 @@ import {
   computeCoinBalance,
   verifyLedgerChain,
 } from "../coin-ledger";
+import { analyzeAbuseRuleBased, ruleBasedTriage } from "../rule-triage";
 
 describe("haversineKm", () => {
   it("returns 0 for identical coordinates", () => {
@@ -111,5 +112,32 @@ describe("RescueCoin ledger & balance", () => {
     const bad = await verifyLedgerChain(tampered);
     expect(bad.valid).toBe(false);
     expect(bad.brokenAtId).toBe("tx-1");
+  });
+});
+
+describe("Zero-cost rule-based triage & abuse scorer", () => {
+  it("classifies critical trauma and species from description notes", () => {
+    const res = ruleBasedTriage("Stray dog hit by car and bleeding heavily near gate");
+    expect(res.species).toBe("Dog");
+    expect(res.severity).toBe("critical");
+    expect(res.engine).toBe("rule-based");
+    expect(res.suggested_actions.length).toBeGreaterThan(0);
+  });
+
+  it("classifies bird kite-string entanglement as high urgency", () => {
+    const res = ruleBasedTriage("Pigeon entangled in kite string on terrace");
+    expect(res.species).toBe("Bird");
+    expect(res.severity).toBe("high");
+  });
+
+  it("scores abuse indicators deterministically", () => {
+    const res = analyzeAbuseRuleBased(
+      "Neighbor is beating and chaining a dog every day with no food or water",
+      true,
+    );
+    expect(res.is_abuse_likely).toBe(true);
+    expect(res.severity).toBe("critical");
+    expect(res.indicators.length).toBeGreaterThanOrEqual(3);
+    expect(res.ai_confidence).toBeGreaterThanOrEqual(0.75);
   });
 });
