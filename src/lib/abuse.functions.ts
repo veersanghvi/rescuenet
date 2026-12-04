@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateText, Output } from "ai";
+import { generateText } from "ai";
 import { z } from "zod";
 import { analyzeAbuseRuleBased, type RuleAbuseOutput } from "./rule-triage";
 
@@ -18,6 +18,20 @@ const AbuseAnalysis = z.object({
 
 export type AbuseAnalysisResult = RuleAbuseOutput;
 
+function extractJsonObject(raw: string): unknown {
+  const cleaned = raw
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/```$/i, "")
+    .trim();
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start === -1 || end === -1 || end <= start) {
+    throw new Error("No JSON object in model output");
+  }
+  return JSON.parse(cleaned.slice(start, end + 1));
+}
+
 export const analyzeAbuseReportFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => AbuseInput.parse(d))
   .handler(async ({ data }): Promise<AbuseAnalysisResult> => {
@@ -26,15 +40,16 @@ export const analyzeAbuseReportFn = createServerFn({ method: "POST" })
 
     if (chosen) {
       const prompt = `You are an animal welfare investigator. Analyze the report and photo (if provided) for signs of intentional animal abuse or neglect.
+Reply ONLY with a single raw JSON object (no markdown, no explanation):
+{
+  "is_abuse_likely": boolean,
+  "severity": "low" | "medium" | "high" | "critical",
+  "indicators": ["specific signs of abuse or neglect"],
+  "ai_confidence": number between 0 and 1,
+  "summary": "short clinical summary"
+}
 
-Report details: ${data.description}
-
-Rules:
-- is_abuse_likely: boolean
-- severity: low, medium, high, or critical
-- indicators: specific signs of abuse/neglect seen or described
-- ai_confidence: 0-1 score
-- summary: short clinical summary`;
+Report details: ${data.description}`;
 
       try {
         const content: Array<{ type: "text"; text: string } | { type: "image"; image: URL }> = [
@@ -44,13 +59,12 @@ Rules:
           content.push({ type: "image", image: new URL(data.photoDataUrl) });
         }
 
-        const { output } = await generateText({
+        const { text } = await generateText({
           model: chosen.model,
-          output: Output.object({ schema: AbuseAnalysis }),
-          abortSignal: AbortSignal.timeout(8000),
+          abortSignal: AbortSignal.timeout(15_000),
           messages: [{ role: "user", content }],
         });
-        return AbuseAnalysis.parse(output);
+        return AbuseAnalysis.parse(extractJsonObject(text));
       } catch {
         // Fall through to zero-cost deterministic risk scorer
       }
