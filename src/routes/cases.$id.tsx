@@ -61,7 +61,8 @@ function CaseDetail() {
       else if (r?.some(x => x.role === "volunteer")) setRole("volunteer");
       else setRole("user");
       // Volunteers/admins can fetch reporter fields directly
-      const { data: full } = await supabase.from("cases").select("reporter_name, reporter_contact").eq("id", id).maybeSingle();
+      const { data: rows } = await supabase.rpc("get_case_contact", { _case_id: id });
+      const full = Array.isArray(rows) ? rows[0] : null;
       if (full) setReporterInfo({ reporter_name: full.reporter_name, reporter_contact: full.reporter_contact });
     });
     // Reporter token flow: verify token via RPC and unlock reporter info

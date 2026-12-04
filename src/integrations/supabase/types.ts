@@ -398,6 +398,13 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_case_contact: {
+        Args: { _case_id: string }
+        Returns: {
+          reporter_contact: string
+          reporter_name: string
+        }[]
+      }
       get_lost_found_by_token: {
         Args: { _token: string }
         Returns: {

@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Private columns (cases.reporter_token/reporter_*, lost_found.post_token) are hidden via column-level grants; read them only through role- or token-checked RPCs. Why: rows are publicly readable.

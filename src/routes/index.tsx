@@ -52,10 +52,10 @@ function useCounters() {
         startOfDay.setHours(0, 0, 0, 0);
         const [ngos, cases, rescued, active, today, cityRows, speciesRows] = await Promise.all([
           supabase.from("ngos").select("*", { count: "exact", head: true }),
-          supabase.from("cases").select("*", { count: "exact", head: true }),
-          supabase.from("cases").select("*", { count: "exact", head: true }).in("status", ["rescued", "closed"]),
-          supabase.from("cases").select("*", { count: "exact", head: true }).in("status", ["reported", "assigned", "in_progress"]),
-          supabase.from("cases").select("*", { count: "exact", head: true }).gte("created_at", startOfDay.toISOString()),
+          supabase.from("cases").select("id", { count: "exact", head: true }),
+          supabase.from("cases").select("id", { count: "exact", head: true }).in("status", ["rescued", "closed"]),
+          supabase.from("cases").select("id", { count: "exact", head: true }).in("status", ["reported", "assigned", "in_progress"]),
+          supabase.from("cases").select("id", { count: "exact", head: true }).gte("created_at", startOfDay.toISOString()),
           supabase.from("ngos").select("city"),
           supabase.from("ngos").select("species_support"),
         ]);
