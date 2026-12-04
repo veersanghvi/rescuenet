@@ -119,38 +119,38 @@ function NGOs() {
       <PageHeader eyebrow="Directory" title="Rescue NGOs" description={`${filtered.length} organizations${origin ? ` within ${radius} km` : ""}`} />
 
       {/* Filter bar */}
-      <div className="border-y border-foreground mt-4 py-3 grid gap-3 md:grid-cols-[1fr_180px_auto_auto]">
+      <div className="mt-5 grid gap-3 md:grid-cols-[1fr_180px_auto_auto]">
         <div className="relative">
           <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search name, city, keyword"
-            className="w-full bg-transparent border border-foreground/40 focus:border-foreground pl-8 pr-2 py-2 font-mono text-sm outline-none"
+            className="w-full bg-transparent border border-border focus:border-foreground pl-8 pr-2 py-2 text-sm outline-none rounded-lg"
           />
         </div>
         <select
           value={species}
           onChange={(e) => setSpecies(e.target.value)}
-          className="bg-transparent border border-foreground/40 focus:border-foreground px-2 py-2 font-mono text-xs uppercase tracking-widest outline-none"
+          className="bg-transparent border border-border focus:border-foreground px-2 py-2 text-sm font-semibold outline-none rounded-lg"
         >
           <option value="all">All species</option>
           {SPECIES.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
         <button
           onClick={() => (loc ? setUseLoc((v) => !v) : request())}
-          className={`inline-flex items-center gap-2 px-3 py-2 border font-mono text-[11px] uppercase tracking-widest transition-colors ${
-            origin ? "bg-primary text-primary-foreground border-primary" : "border-foreground/40 hover:border-foreground"
-          }`}
+          className={`inline-flex items-center gap-2 px-3 py-2 border text-xs font-medium transition-colors ${
+            origin ? "bg-primary text-primary-foreground border-primary" : "border-border hover:border-foreground"
+          } rounded-lg`}
         >
           <Navigation className="h-3.5 w-3.5" />
           {origin ? `Near ${loc?.label ?? "you"}` : loc ? "Use my location" : "Enable location"}
         </button>
-        <div className="inline-flex border border-foreground/40">
-          <button onClick={() => setView("list")} className={`px-3 py-2 font-mono text-[11px] uppercase tracking-widest inline-flex items-center gap-1 ${view === "list" ? "bg-foreground text-background" : ""}`}>
+        <div className="inline-flex border border-border rounded-lg">
+          <button onClick={() => setView("list")} className={`px-3 py-2 text-xs font-medium inline-flex items-center gap-1 ${view === "list" ? "bg-foreground text-background" : ""}`}>
             <ListIcon className="h-3 w-3" /> List
           </button>
-          <button onClick={() => setView("map")} className={`px-3 py-2 font-mono text-[11px] uppercase tracking-widest inline-flex items-center gap-1 border-l border-foreground/40 ${view === "map" ? "bg-foreground text-background" : ""}`}>
+          <button onClick={() => setView("map")} className={`px-3 py-2 text-xs font-medium inline-flex items-center gap-1 border-l border-border ${view === "map" ? "bg-foreground text-background" : ""}`}>
             <MapIcon className="h-3 w-3" /> Map
           </button>
         </div>
@@ -159,8 +159,8 @@ function NGOs() {
       {origin && (
         <div className="mt-4">
           <div className="flex items-center justify-between">
-            <label className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Radius · {radius} km</label>
-            <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">from {loc?.label ?? "your position"}</span>
+            <label className="text-xs font-medium text-muted-foreground">Radius · {radius} km</label>
+            <span className="text-xs font-medium text-muted-foreground">from {loc?.label ?? "your position"}</span>
           </div>
           <input
             type="range"
@@ -177,11 +177,11 @@ function NGOs() {
       {view === "map" ? (
         <div className="mt-6">
           {pins.length === 0 ? (
-            <div className="border border-dashed border-foreground/50 p-8 text-center font-mono text-xs uppercase tracking-widest text-muted-foreground">
+            <div className="border border-dashed border-border p-8 text-center text-sm font-semibold text-muted-foreground rounded-lg">
               No NGOs to plot with the current filter.
             </div>
           ) : (
-            <Suspense fallback={<div className="h-[500px] border border-foreground bg-muted animate-pulse" />}>
+            <Suspense fallback={<div className="h-[500px] border border-border bg-muted animate-pulse rounded-lg" />}>
               <MultiMap pins={pins} height={520} />
             </Suspense>
           )}
@@ -189,9 +189,9 @@ function NGOs() {
       ) : (
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           {filtered.length === 0 && (
-            <div className="md:col-span-2 border border-dashed border-foreground/50 p-8 text-center">
+            <div className="md:col-span-2 border border-dashed border-border p-8 text-center rounded-lg">
               <p className="text-muted-foreground italic text-lg">No NGOs match your filters here.</p>
-              <button onClick={runAi} className="mt-4 inline-flex items-center gap-2 bg-foreground text-background px-4 py-2 font-mono text-xs uppercase tracking-widest">
+              <button onClick={runAi} className="mt-4 inline-flex items-center gap-2 bg-foreground text-background px-4 py-2 text-sm font-semibold">
                 <Sparkles className="h-3.5 w-3.5" /> Ask AI to find one anywhere
               </button>
             </div>
@@ -199,23 +199,23 @@ function NGOs() {
           {filtered.map((n: any, i: number) => {
             const open = isOpenNow(n.hours);
             return (
-              <article key={n.id} className="border border-foreground bg-card p-5 flex flex-col">
+              <article key={n.id} className="border border-border bg-card p-5 flex flex-col rounded-lg">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="font-mono text-[10px] text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
                   <div className="flex items-center gap-1.5">
                     {"_d" in n && Number.isFinite(n._d) && (
-                      <span className="font-mono text-[10px] uppercase tracking-widest bg-foreground text-background px-1.5 py-0.5">
+                      <span className="text-xs font-medium bg-foreground text-background px-1.5 py-0.5">
                         {n._d.toFixed(1)} km
                       </span>
                     )}
-                    {open === true && <span className="font-mono text-[10px] uppercase tracking-widest border border-[color:var(--color-success)] text-[color:var(--color-success)] px-1.5 py-0.5">Open</span>}
-                    {open === false && <span className="font-mono text-[10px] uppercase tracking-widest border border-foreground/30 text-muted-foreground px-1.5 py-0.5">Closed</span>}
+                    {open === true && <span className="text-xs font-medium border border-[color:var(--color-success)] text-[color:var(--color-success)] px-1.5 py-0.5 rounded-lg">Open</span>}
+                    {open === false && <span className="text-xs font-medium border border-border text-muted-foreground px-1.5 py-0.5 rounded-lg">Closed</span>}
                   </div>
                 </div>
-                <h3 className="text-2xl mt-2 leading-tight flex items-baseline gap-2 flex-wrap">
+                <h3 className="text-xl font-semibold mt-2 leading-tight flex items-baseline gap-2 flex-wrap">
                   {n.name}
                   {n.verified && (
-                    <span className="font-mono text-[9px] uppercase tracking-widest text-[color:var(--color-primary)] inline-flex items-center gap-0.5">
+                    <span className="text-xs font-medium text-[color:var(--color-primary)] inline-flex items-center gap-0.5">
                       <ShieldCheck className="h-3 w-3" /> Verified
                     </span>
                   )}
@@ -226,7 +226,7 @@ function NGOs() {
                 {n.description && <p className="mt-3 text-sm">{n.description}</p>}
                 <div className="mt-3 flex flex-wrap gap-1">
                   {n.species_support.map((s: string) => (
-                    <span key={s} className="font-mono text-[10px] uppercase tracking-widest border border-foreground/40 px-1.5 py-0.5">{s}</span>
+                    <span key={s} className="text-xs font-medium border border-border px-1.5 py-0.5 rounded-lg">{s}</span>
                   ))}
                 </div>
                 {n.hours && <div className="mt-2 font-mono text-[11px] text-muted-foreground">Hours · {n.hours}</div>}
@@ -237,14 +237,14 @@ function NGOs() {
                 )}
                 <div className="mt-4 flex gap-2 mt-auto pt-3">
                   {n.phone ? (
-                    <a href={`tel:${n.phone}`} className="flex-1 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-3 py-2.5 font-mono text-xs uppercase tracking-widest hover:opacity-90">
+                    <a href={`tel:${n.phone}`} className="flex-1 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-3 py-2.5 text-sm font-semibold hover:opacity-90 rounded-lg">
                       <Phone className="h-3.5 w-3.5" /> Call {n.phone}
                     </a>
                   ) : (
-                    <span className="flex-1 text-center border border-foreground/30 px-3 py-2.5 font-mono text-xs uppercase tracking-widest text-muted-foreground">No phone</span>
+                    <span className="flex-1 text-center border border-border px-3 py-2.5 text-sm font-semibold text-muted-foreground rounded-lg">No phone</span>
                   )}
                   {n.latitude != null && n.longitude != null && (
-                    <a href={`https://www.google.com/maps/dir/?api=1&destination=${n.latitude},${n.longitude}`} target="_blank" rel="noopener noreferrer" className="border border-foreground px-3 py-2.5 hover:bg-foreground hover:text-background" title="Directions">
+                    <a href={`https://www.google.com/maps/dir/?api=1&destination=${n.latitude},${n.longitude}`} target="_blank" rel="noopener noreferrer" className="border border-border px-3 py-2.5 hover:bg-foreground hover:text-background rounded-lg" title="Directions">
                       <Navigation className="h-3.5 w-3.5" />
                     </a>
                   )}
@@ -256,21 +256,21 @@ function NGOs() {
       )}
 
       {view === "list" && filtered.length > 0 && (
-        <div className="mt-8 border border-dashed border-foreground/40 p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-8 border border-dashed border-border p-5 flex flex-wrap items-center justify-between gap-3 rounded-lg">
           <div>
             <div className="text-xl flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-[color:var(--color-primary)]" /> Can't find the right NGO?
             </div>
             <p className="text-sm text-muted-foreground">Ask AI to search wider — vets, wildlife rescuers, municipal helplines.</p>
           </div>
-          <button onClick={runAi} className="inline-flex items-center gap-2 border border-foreground px-4 py-2 font-mono text-xs uppercase tracking-widest hover:bg-foreground hover:text-background">
+          <button onClick={runAi} className="inline-flex items-center gap-2 border border-border px-4 py-2 text-sm font-semibold hover:bg-foreground hover:text-background rounded-lg">
             <Sparkles className="h-3.5 w-3.5" /> AI search
           </button>
         </div>
       )}
 
       {aiOpen && (
-        <div className="mt-6 border border-foreground bg-card p-5 relative">
+        <div className="mt-6 border border-border bg-card p-5 relative rounded-lg">
           <button onClick={() => setAiOpen(false)} className="absolute top-2 right-2 p-1 opacity-60 hover:opacity-100"><X className="w-3.5 h-3.5" /></button>
           <div className="flex items-center gap-2 text-xl">
             <Sparkles className="h-4 w-4 text-[color:var(--color-primary)]" /> AI suggestions
@@ -282,7 +282,7 @@ function NGOs() {
           )}
           {aiQuery.error && <div className="mt-3 text-sm text-[color:var(--color-primary)]">AI search failed. Try again.</div>}
           {aiQuery.data && <div className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{aiQuery.data}</div>}
-          <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">AI-generated · verify phone numbers before calling.</p>
+          <p className="mt-3 text-xs font-medium text-muted-foreground">AI-generated · verify phone numbers before calling.</p>
         </div>
       )}
     </div>

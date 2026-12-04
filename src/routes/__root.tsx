@@ -23,16 +23,16 @@ function NotFoundComponent() {
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4">
       <div className="max-w-md text-center">
-        <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground">Section 404</div>
+        <div className="text-xs font-medium text-muted-foreground">Section 404</div>
         <h1 className="text-7xl mt-2">Not found</h1>
         <p className="mt-3 text-sm text-muted-foreground">
           This page doesn't exist. If an animal needs help, head back and report a case.
         </p>
         <div className="mt-6 flex justify-center gap-2">
-          <Link to="/" className="border border-foreground px-4 py-2 font-mono text-xs uppercase tracking-widest hover:bg-foreground hover:text-background">
+          <Link to="/" className="border border-border px-4 py-2 text-sm font-semibold hover:bg-foreground hover:text-background rounded-lg">
             Go home
           </Link>
-          <Link to="/report" className="bg-primary text-primary-foreground px-4 py-2 font-mono text-xs uppercase tracking-widest">
+          <Link to="/report" className="bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold">
             Report rescue
           </Link>
         </div>
@@ -50,15 +50,15 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4">
       <div className="max-w-md text-center">
-        <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground">Error</div>
+        <div className="text-xs font-medium text-muted-foreground">Error</div>
         <h1 className="text-4xl mt-2">This page didn't load</h1>
         <p className="mt-2 text-sm text-muted-foreground">Something broke on our end.</p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => { router.invalidate(); reset(); }}
-            className="bg-primary text-primary-foreground px-4 py-2 font-mono text-xs uppercase tracking-widest"
+            className="bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold"
           >Try again</button>
-          <a href="/" className="border border-foreground px-4 py-2 font-mono text-xs uppercase tracking-widest">Go home</a>
+          <a href="/" className="border border-border px-4 py-2 text-sm font-semibold rounded-lg">Go home</a>
         </div>
       </div>
     </div>
@@ -134,7 +134,7 @@ function RootComponent() {
           <div className="min-h-screen bg-background text-foreground font-sans flex flex-col relative">
             <a href="#main" className="skip-link">Skip to content</a>
             <SiteHeader />
-            <main id="main" className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex flex-col relative z-10">
+            <main id="main" className="flex-1 w-full min-w-0 max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex flex-col relative z-10 [&>*]:min-w-0 [&>*]:w-full">
               <Outlet />
             </main>
             <SiteFooter />

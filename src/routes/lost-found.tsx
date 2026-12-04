@@ -92,28 +92,28 @@ function LostFound() {
       <PageHeader eyebrow="Reunions" title="Lost & Found" description="Help reunite pets with their families." actions={
           <button
             onClick={() => setOpen(true)}
-            className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2.5 font-mono text-xs uppercase tracking-widest hover:opacity-90"
+            className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2.5 text-sm font-semibold hover:opacity-90 rounded-lg"
           >
             <Plus className="h-4 w-4" /> New post
           </button>} />
 
       {/* Filter bar */}
-      <div className="mt-4 border-y border-foreground py-3 grid gap-3 md:grid-cols-[1fr_auto]">
+      <div className="mt-4 py-3 grid gap-3 md:grid-cols-[1fr_auto]">
         <div className="relative">
           <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search description, location, species…"
-            className="w-full bg-transparent border border-foreground/40 focus:border-foreground pl-8 pr-2 py-2 font-mono text-sm outline-none"
+            className="w-full bg-transparent border border-border focus:border-foreground pl-8 pr-2 py-2 text-sm outline-none rounded-lg"
           />
         </div>
-        <div className="inline-flex border border-foreground/40 self-start">
+        <div className="inline-flex border border-border self-start rounded-lg">
           {(["all", "lost", "found"] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`px-3 py-2 font-mono text-[11px] uppercase tracking-widest border-r border-foreground/40 last:border-r-0 ${tab === t ? "bg-foreground text-background" : ""}`}
+              className={`px-3 py-2 text-sm font-medium capitalize border-r border-border last:border-r-0 ${tab === t ? "bg-foreground text-background" : ""}`}
             >
               {t} <span className="opacity-60">{counts[t]}</span>
             </button>
@@ -124,7 +124,7 @@ function LostFound() {
       {/* Grid */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.length === 0 && (
-          <div className="col-span-full border border-dashed border-foreground/40 p-12 text-center italic text-muted-foreground">
+          <div className="col-span-full border border-dashed border-border p-12 text-center italic text-muted-foreground rounded-lg">
             No posts yet. Be the first to post.
           </div>
         )}
@@ -133,7 +133,7 @@ function LostFound() {
             key={p.id}
             to="/lost-found/$id"
             params={{ id: p.id }}
-            className="border border-foreground bg-card p-4 flex flex-col hover:bg-foreground hover:text-background transition-colors group"
+            className="border border-border bg-card p-4 flex flex-col hover:bg-foreground hover:text-background transition-colors group rounded-lg"
           >
             <div className="flex items-baseline justify-between gap-2">
               <span className="font-mono text-[10px] text-muted-foreground group-hover:text-background/60">
@@ -141,7 +141,7 @@ function LostFound() {
               </span>
               <div className="flex items-center gap-1.5">
                 <span
-                  className={`font-mono text-[10px] uppercase tracking-widest px-1.5 py-0.5 ${
+                  className={`text-xs font-medium px-1.5 py-0.5 ${
                     p.post_type === "lost"
                       ? "bg-primary text-primary-foreground"
                       : "bg-foreground text-background group-hover:bg-background group-hover:text-foreground"
@@ -149,7 +149,7 @@ function LostFound() {
                 >
                   {p.post_type}
                 </span>
-                <span className="font-mono text-[10px] uppercase tracking-widest border border-foreground/40 group-hover:border-background/40 px-1.5 py-0.5">
+                <span className="text-xs font-medium border border-border group-hover:border-background/40 px-1.5 py-0.5 rounded-lg">
                   {p.species}
                 </span>
               </div>
@@ -172,51 +172,51 @@ function LostFound() {
       {/* Modal */}
       {open && (
         <div className="fixed inset-0 z-50 bg-foreground/60 flex items-start md:items-center justify-center p-4 overflow-y-auto" onClick={() => setOpen(false)}>
-          <div className="bg-background border-2 border-foreground max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto relative" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-background border-2 border-border max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto relative rounded-lg" onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setOpen(false)} className="absolute top-3 right-3 p-1 hover:bg-foreground hover:text-background"><X className="w-4 h-4" /></button>
             <div className="eyebrow">Compose · Notice</div>
-            <h2 className="text-3xl mt-1">Post a notice</h2>
+            <h2 className="text-2xl font-semibold mt-1">Post a notice</h2>
 
             <form onSubmit={submit} className="mt-5 space-y-4">
               <div className="grid gap-3 md:grid-cols-2">
                 <Field label="Type">
-                  <select name="post_type" defaultValue="lost" className="w-full border border-foreground/40 px-2 py-2 font-mono text-sm bg-transparent">
+                  <select name="post_type" defaultValue="lost" className="w-full border border-border px-2 py-2 text-sm bg-transparent rounded-lg">
                     <option value="lost">Lost — I lost my pet</option>
                     <option value="found">Found — I found an animal</option>
                   </select>
                 </Field>
                 <Field label="Species">
-                  <select name="species" defaultValue="Dog" className="w-full border border-foreground/40 px-2 py-2 font-mono text-sm bg-transparent">
+                  <select name="species" defaultValue="Dog" className="w-full border border-border px-2 py-2 text-sm bg-transparent rounded-lg">
                     {SPECIES.map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </Field>
               </div>
               <Field label="Description">
-                <textarea name="description" rows={3} required placeholder="Breed, color, distinctive markings, collar, microchip" className="w-full border border-foreground/40 px-2 py-2 text-sm bg-transparent" />
+                <textarea name="description" rows={3} required placeholder="Breed, color, distinctive markings, collar, microchip" className="w-full border border-border px-2 py-2 text-sm bg-transparent rounded-lg" />
               </Field>
               <div className="grid gap-3 md:grid-cols-2">
                 <Field label="Location">
-                  <input name="location_text" required placeholder="Area, neighborhood, city" className="w-full border border-foreground/40 px-2 py-2 text-sm bg-transparent" />
+                  <input name="location_text" required placeholder="Area, neighborhood, city" className="w-full border border-border px-2 py-2 text-sm bg-transparent rounded-lg" />
                 </Field>
                 <Field label="Last seen">
-                  <input name="last_seen_at" type="datetime-local" className="w-full border border-foreground/40 px-2 py-2 text-sm bg-transparent" />
+                  <input name="last_seen_at" type="datetime-local" className="w-full border border-border px-2 py-2 text-sm bg-transparent rounded-lg" />
                 </Field>
               </div>
               <div className="grid gap-3 md:grid-cols-2">
                 <Field label="Your name (optional)">
-                  <input name="contact_name" className="w-full border border-foreground/40 px-2 py-2 text-sm bg-transparent" />
+                  <input name="contact_name" className="w-full border border-border px-2 py-2 text-sm bg-transparent rounded-lg" />
                 </Field>
                 <Field label="Phone">
-                  <input name="contact_phone" placeholder="+91 98…" className="w-full border border-foreground/40 px-2 py-2 text-sm bg-transparent" />
+                  <input name="contact_phone" placeholder="+91 98…" className="w-full border border-border px-2 py-2 text-sm bg-transparent rounded-lg" />
                 </Field>
               </div>
               <Field label="Best contact (shown publicly)">
-                <input name="contact" required placeholder="Phone or email" className="w-full border border-foreground/40 px-2 py-2 text-sm bg-transparent" />
+                <input name="contact" required placeholder="Phone or email" className="w-full border border-border px-2 py-2 text-sm bg-transparent rounded-lg" />
               </Field>
               <Field label="Photo">
-                <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="w-full border border-foreground/40 px-2 py-2 font-mono text-xs" />
+                <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="w-full border border-border px-2 py-2 font-mono text-xs rounded-lg" />
               </Field>
-              <button type="submit" className="w-full bg-primary text-primary-foreground py-3 font-mono text-sm uppercase tracking-widest hover:opacity-90">
+              <button type="submit" className="w-full bg-primary text-primary-foreground py-3 text-sm font-semibold hover:opacity-90 rounded-lg">
                 Publish notice
               </button>
             </form>
@@ -230,7 +230,7 @@ function LostFound() {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <div className="font-mono text-[10px] uppercase tracking-widest mb-1.5">{label}</div>
+      <div className="text-xs font-medium mb-1.5">{label}</div>
       {children}
     </label>
   );

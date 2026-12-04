@@ -31,7 +31,7 @@ function RewardsPage() {
                 <Coins className="text-primary w-6 h-6" />
               </div>
               <div>
-                <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Balance</div>
+                <div className="text-xs font-medium text-muted-foreground">Balance</div>
                 <div className="text-3xl font-bold tabular-nums">
                   {typeof balance === 'number' ? balance : balance.balance}
                 </div>
@@ -39,7 +39,7 @@ function RewardsPage() {
             </div>
             
             <div className="hidden sm:block">
-              <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mb-1">How to earn</div>
+              <div className="text-xs font-medium text-muted-foreground mb-1">How to earn</div>
               <ul className="text-sm space-y-1">
                 <li className="flex items-center gap-2"><ShieldCheck className="w-3 h-3 text-success" /> Verified Abuse Report: 100 RC</li>
                 <li className="flex items-center gap-2"><ShieldCheck className="w-3 h-3 text-success" /> Case Peer Review: 20 RC</li>

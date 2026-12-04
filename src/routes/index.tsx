@@ -393,7 +393,7 @@ function Home() {
       {/* DIRECTORY GRID */}
       <section className="mt-10">
         {dir.kind === "loading" && (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {[...Array(6)].map((_, i) => (
               <div key={i} className="rounded-xl border border-border bg-card p-4">
                 <div className="skeleton h-4 w-1/2 mb-3" />
@@ -435,9 +435,9 @@ function Home() {
         )}
 
         {dir.kind === "ready" && cityGroups.length > 0 && (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {cityGroups.slice(0, 12).map(([cty, list]) => (
-              <article key={cty} className="rounded-xl border border-border bg-card p-4 hover:border-primary/40 transition-colors">
+              <article key={cty} className="min-w-0 rounded-xl border border-border bg-card p-4 hover:border-primary/40 transition-colors">
                 <header className="flex items-baseline justify-between border-b border-border pb-2 mb-3">
                   <h3 className="font-semibold text-base">{cty}</h3>
                   <span className="text-xs font-mono text-muted-foreground tabular-nums">{list.length}</span>
@@ -582,7 +582,7 @@ function SectionHead({ eyebrow, title, sub, right }: { eyebrow: string; title: s
 
 function NearestCard({ n }: { n: Ngo & { _d: number } }) {
   return (
-    <article className="rounded-xl border border-border bg-card p-4 flex flex-col hover:border-primary/40 transition-colors">
+    <article className="min-w-0 rounded-xl border border-border bg-card p-4 flex flex-col hover:border-primary/40 transition-colors">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
         <div className="min-w-0">
           <div className="font-semibold truncate flex items-center gap-1.5">

@@ -23,7 +23,7 @@ function FirstAid() {
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="max-w-4xl mx-auto">
       <PageHeader eyebrow="First aid" title="Until help arrives" description="Calm, practical steps for the first ten minutes." />
 
-      <div className="mt-6 border border-[color:var(--color-warning)] bg-[color:var(--color-warning)]/10 p-4 flex items-start gap-2">
+      <div className="mt-6 border border-[color:var(--color-warning)] bg-[color:var(--color-warning)]/10 p-4 flex items-start gap-2 rounded-lg">
         <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-[color:var(--color-warning)]" />
         <p className="text-sm">
           Prioritize your safety first. If the animal is aggressive or wildlife is involved, keep distance and wait for trained responders.
@@ -31,17 +31,17 @@ function FirstAid() {
       </div>
 
       {/* Species tabs */}
-      <div className="mt-6 border-y border-foreground py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
-        <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground shrink-0 pr-2 border-r border-foreground/30">
+      <div className="mt-6 py-1 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <span className="text-xs font-medium text-muted-foreground shrink-0 pr-2 border-r border-border">
           Species
         </span>
         {SPECIES.map((s) => (
           <button
             key={s}
             onClick={() => setSpecies(s)}
-            className={`shrink-0 px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest border transition-colors ${
-              species === s ? "bg-foreground text-background border-foreground" : "border-foreground/30 hover:border-foreground"
-            }`}
+            className={`shrink-0 px-3 py-1.5 text-xs font-medium border transition-colors ${
+              species === s ? "bg-foreground text-background border-border" : "border-border hover:border-foreground"
+            } rounded-lg`}
           >
             {s}
           </button>
@@ -58,8 +58,8 @@ function FirstAid() {
           </div>
 
           {guide.emergency && guide.emergency.length > 0 && (
-            <div className="mt-6 border-2 border-[color:var(--color-primary)] p-5">
-              <div className="font-mono text-[10px] uppercase tracking-widest text-[color:var(--color-primary)] flex items-center gap-1">
+            <div className="mt-6 border-2 border-[color:var(--color-primary)] p-5 rounded-lg">
+              <div className="text-xs font-medium text-[color:var(--color-primary)] flex items-center gap-1">
                 <Siren className="w-3 h-3" /> Call a vet immediately if you see
               </div>
               <ul className="mt-2 grid gap-1 sm:grid-cols-2 text-sm">
@@ -72,11 +72,11 @@ function FirstAid() {
             </div>
           )}
 
-          <div className="mt-6 border border-dashed border-foreground/50 p-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-6 border border-dashed border-border p-5 flex flex-wrap items-center justify-between gap-3 rounded-lg">
             <div className="text-lg">
               If you can, file the rescue report now — responders locate you faster.
             </div>
-            <Link to="/report" className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 font-mono text-xs uppercase tracking-widest hover:opacity-90">
+            <Link to="/report" className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold hover:opacity-90 rounded-lg">
               <Siren className="w-3.5 h-3.5" /> Open report form
             </Link>
           </div>
@@ -104,10 +104,10 @@ function GuideCard({
   const accent =
     tone === "success" ? "var(--color-success)" : tone === "danger" ? "var(--color-primary)" : "var(--color-foreground)";
   return (
-    <section className="border border-foreground bg-card p-4">
-      <div className="flex items-baseline justify-between border-b border-foreground pb-2">
-        <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Ch. {chapter}</div>
-        <div className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-widest" style={{ color: accent as string }}>
+    <section className="border border-border bg-card p-4 rounded-lg">
+      <div className="flex items-baseline justify-between border-b border-border pb-2">
+        <div className="text-xs font-medium text-muted-foreground">Ch. {chapter}</div>
+        <div className="inline-flex items-center gap-1 text-xs font-medium" style={{ color: accent as string }}>
           {icon} {title}
         </div>
       </div>
