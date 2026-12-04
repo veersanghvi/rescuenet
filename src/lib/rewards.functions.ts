@@ -1,5 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import {
+  GENESIS_HASH,
+  computeBlockHash,
+  computeCoinBalance,
+  parseLedgerSignature,
+  verifyLedgerChain,
+} from "./coin-ledger";
 
 const BalanceInput = z
   .object({
@@ -100,13 +107,10 @@ export const getCoinsBalanceFn = createServerFn({ method: "POST" })
 
     if (txErr) throw txErr;
 
-    const balance = (txs ?? []).reduce((sum, row) => {
-      const amt = Number(row.amount) || 0;
-      return row.type === "spend_merch" ? sum - Math.abs(amt) : sum + amt;
-    }, 0);
+    const balance = computeCoinBalance(txs ?? []);
 
     return {
-      balance: Math.max(0, balance),
+      balance,
       transactions: txs ?? [],
       pendingReports: pendingRes.count ?? 0,
     };
@@ -136,7 +140,10 @@ export const redeemMerchFn = createServerFn({ method: "POST" })
     if (itemErr || !item) return { ok: false, error: "Item not found." };
     if (item.stock <= 0) return { ok: false, error: "This item is currently out of stock." };
 
-    let txQuery = supabaseAdmin.from("rescue_coin_transactions").select("amount, type");
+    let txQuery = supabaseAdmin
+      .from("rescue_coin_transactions")
+      .select("id, amount, type, signature, created_at")
+      .order("created_at", { ascending: true });
     if (userId && sessionId) {
       txQuery = txQuery.or(`user_id.eq.${userId},reporter_session_id.eq.${sessionId}`);
     } else if (userId) {
@@ -148,15 +155,12 @@ export const redeemMerchFn = createServerFn({ method: "POST" })
     const { data: txs, error: txErr } = await txQuery;
     if (txErr) return { ok: false, error: txErr.message };
 
-    const balance = (txs ?? []).reduce((sum, row) => {
-      const amt = Number(row.amount) || 0;
-      return row.type === "spend_merch" ? sum - Math.abs(amt) : sum + amt;
-    }, 0);
+    const balance = computeCoinBalance(txs ?? []);
 
     if (balance < item.cost_in_coins) {
       return {
         ok: false,
-        error: `Need ${item.cost_in_coins} RC (you currently have ${Math.max(0, balance)} RC).`,
+        error: `Need ${item.cost_in_coins} RC (you currently have ${balance} RC).`,
       };
     }
 
@@ -168,6 +172,20 @@ export const redeemMerchFn = createServerFn({ method: "POST" })
 
     if (stockErr) return { ok: false, error: "Could not reserve stock. Please try again." };
 
+    let prevHash = GENESIS_HASH;
+    for (const row of txs ?? []) {
+      const sig = parseLedgerSignature(row.signature);
+      if (sig) prevHash = sig.hash;
+    }
+    const actorKey = userId || sessionId || "anonymous";
+    const blockHash = await computeBlockHash({
+      prevHash,
+      type: "spend_merch",
+      amount: item.cost_in_coins,
+      referenceId: item.id,
+      actorKey,
+    });
+
     const { error: insertErr } = await supabaseAdmin.from("rescue_coin_transactions").insert({
       amount: item.cost_in_coins,
       type: "spend_merch",
@@ -175,10 +193,14 @@ export const redeemMerchFn = createServerFn({ method: "POST" })
       reporter_session_id: sessionId,
       reference_id: item.id,
       signature: JSON.stringify({
-        item: item.name,
-        recipient: data.recipientName,
-        contact: data.contact,
-        address: data.address,
+        prevHash,
+        hash: blockHash,
+        meta: {
+          item: item.name,
+          recipient: data.recipientName,
+          contact: data.contact,
+          address: data.address,
+        },
       }),
     });
 
@@ -193,4 +215,32 @@ export const redeemMerchFn = createServerFn({ method: "POST" })
       message: `Redeemed ${item.name}! Our team will contact ${data.contact} to ship it.`,
       newBalance: Math.max(0, balance - item.cost_in_coins),
     };
+  });
+
+export const verifyCoinLedgerFn = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => BalanceInput.parse(d))
+  .handler(async ({ data }) => {
+    const sessionId = data?.sessionId?.trim() || null;
+    const userId = await getAuthenticatedUserId();
+    if (!userId && !sessionId) {
+      return { total: 0, signedCount: 0, valid: true, brokenAtId: null, latestHash: GENESIS_HASH };
+    }
+    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return { total: 0, signedCount: 0, valid: true, brokenAtId: null, latestHash: GENESIS_HASH };
+    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    let txQuery = supabaseAdmin
+      .from("rescue_coin_transactions")
+      .select("id, amount, type, reference_id, signature, created_at, user_id, reporter_session_id")
+      .order("created_at", { ascending: true });
+    if (userId && sessionId) {
+      txQuery = txQuery.or(`user_id.eq.${userId},reporter_session_id.eq.${sessionId}`);
+    } else if (userId) {
+      txQuery = txQuery.eq("user_id", userId);
+    } else if (sessionId) {
+      txQuery = txQuery.eq("reporter_session_id", sessionId);
+    }
+    const { data: txs, error } = await txQuery;
+    if (error) throw error;
+    return verifyLedgerChain(txs ?? []);
   });

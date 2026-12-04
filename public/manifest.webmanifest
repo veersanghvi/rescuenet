@@ -1,0 +1,16 @@
+{
+  "name": "rescuenear.me — India's Animal Rescue Network",
+  "short_name": "rescuenear.me",
+  "description": "Report animal emergencies, find nearest verified NGOs, track rescues live, and access offline first-aid guides.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0f",
+  "theme_color": "#e0271c",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}

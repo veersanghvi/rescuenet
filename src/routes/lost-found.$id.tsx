@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SignedPhoto } from "@/components/signed-photo";
+import { getLostFoundToken } from "@/lib/recent-tokens";
 import { toast } from "sonner";
 import { ArrowLeft, MapPin, Phone, Share2, Check } from "lucide-react";
 import { format } from "date-fns";
@@ -46,20 +47,32 @@ function PostDetail() {
   const { id } = Route.useParams();
   const { data } = useSuspenseQuery(postQuery(id));
   const [canManage, setCanManage] = useState(false);
+  const [ownerToken, setOwnerToken] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const qc = useQueryClient();
 
   useEffect(() => {
+    setOwnerToken(getLostFoundToken(id));
     supabase.auth.getUser().then(async ({ data: u }) => {
       if (!u.user) return;
       const { data: r } = await supabase.from("user_roles").select("role").eq("user_id", u.user.id);
       setCanManage(Boolean(r?.some((x) => x.role === "admin" || x.role === "volunteer")));
     });
-  }, []);
+  }, [id]);
 
   const updateStatus = async (status: "open" | "reunited" | "closed") => {
-    const { error } = await supabase.from("lost_found").update({ status }).eq("id", data.id);
-    if (error) return toast.error(error.message);
+    if (canManage) {
+      const { error } = await supabase.from("lost_found").update({ status }).eq("id", data.id);
+      if (error) return toast.error(error.message);
+    } else if (ownerToken) {
+      const { data: ok, error } = await (
+        supabase.rpc as unknown as (
+          fn: string,
+          args: Record<string, unknown>,
+        ) => Promise<{ data: boolean | null; error: { message: string } | null }>
+      )("update_lost_found_by_token", { _id: data.id, _token: ownerToken, _status: status });
+      if (error || !ok) return toast.error(error?.message || "Could not update status");
+    }
     toast.success("Status updated");
     qc.invalidateQueries({ queryKey: ["lost_found", id] });
   };
@@ -148,7 +161,7 @@ function PostDetail() {
         </div>
 
         <div className="mt-6 pt-4 border-t border-border flex flex-wrap items-center gap-3">
-          {canManage && (
+          {(canManage || ownerToken) && (
             <Select
               value={data.status}
               onValueChange={(v) => updateStatus(v as "open" | "reunited" | "closed")}

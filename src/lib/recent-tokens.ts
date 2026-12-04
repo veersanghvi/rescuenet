@@ -7,6 +7,7 @@ export type RecentCaseToken = {
 };
 
 const CASE_TOKENS_KEY = "rescuenear.recent_cases";
+const LF_TOKENS_KEY = "rescuenear.lf_tokens";
 const SESSION_KEY = "report_session_id";
 
 export function getOrCreateReportSessionId(): string {
@@ -51,5 +52,29 @@ export function saveRecentCaseToken(entry: RecentCaseToken): void {
     localStorage.setItem(CASE_TOKENS_KEY, JSON.stringify(list.slice(0, 10)));
   } catch {
     // ignore storage errors
+  }
+}
+
+export function saveLostFoundToken(id: string, token: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = localStorage.getItem(LF_TOKENS_KEY);
+    const map: Record<string, string> = raw ? JSON.parse(raw) : {};
+    map[id] = token;
+    localStorage.setItem(LF_TOKENS_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getLostFoundToken(id: string): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(LF_TOKENS_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw) as Record<string, string>;
+    return typeof map[id] === "string" ? map[id] : null;
+  } catch {
+    return null;
   }
 }

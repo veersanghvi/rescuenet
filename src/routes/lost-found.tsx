@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { SPECIES } from "@/lib/rescue-data";
 import { uploadCasePhoto } from "@/lib/photos";
 import { compressImage } from "@/lib/photo-compress";
+import { saveLostFoundToken } from "@/lib/recent-tokens";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { Plus, MapPin, Search, Phone, X, Loader2, Camera, ArrowRight } from "lucide-react";
@@ -126,23 +127,32 @@ function LostFound() {
         if (!photo_url) toast.warning("Photo upload failed — posting without photo.");
       }
 
-      const { error } = await supabase.from("lost_found").insert({
-        post_type: parsed.data.post_type,
-        species: parsed.data.species,
-        description: parsed.data.description,
-        location_text: parsed.data.location_text,
-        contact: parsed.data.contact,
-        contact_name: parsed.data.contact_name || null,
-        contact_phone: parsed.data.contact_phone || null,
-        last_seen_at: parsed.data.last_seen_at
-          ? new Date(parsed.data.last_seen_at).toISOString()
-          : null,
-        photo_url,
-      });
+      const post_token = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+      const { data: inserted, error } = await supabase
+        .from("lost_found")
+        .insert({
+          post_type: parsed.data.post_type,
+          species: parsed.data.species,
+          description: parsed.data.description,
+          location_text: parsed.data.location_text,
+          contact: parsed.data.contact,
+          contact_name: parsed.data.contact_name || null,
+          contact_phone: parsed.data.contact_phone || null,
+          last_seen_at: parsed.data.last_seen_at
+            ? new Date(parsed.data.last_seen_at).toISOString()
+            : null,
+          photo_url,
+          post_token,
+        })
+        .select("id")
+        .single();
 
       if (error) {
         toast.error(error.message);
         return;
+      }
+      if (inserted?.id) {
+        saveLostFoundToken(inserted.id, post_token);
       }
 
       toast.success("Lost & Found notice published");

@@ -105,6 +105,11 @@ function ReportPage() {
   const [triageResult, setTriageResult] = useState<TriageResult | null>(null);
   const [showMapPicker, setShowMapPicker] = useState(false);
   const [manualCoords, setManualCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [honeypot, setHoneypot] = useState("");
+  const [duplicateCases, setDuplicateCases] = useState<
+    Array<{ id: string; species: string; location_text: string; distance_km: number }>
+  >([]);
+  const [duplicateBypassed, setDuplicateBypassed] = useState(false);
   const [reportType, setReportType] = useState<"rescue" | "abuse">("rescue");
   const [submitted, setSubmitted] = useState<
     { kind: "rescue"; id: string; token: string } | { kind: "abuse"; id: string } | null
@@ -183,6 +188,8 @@ function ReportPage() {
     setReporterName("");
     setReporterContact("");
     setManualCoords(null);
+    setDuplicateCases([]);
+    setDuplicateBypassed(false);
     setShowMapPicker(false);
     setSubmitted(null);
   };
@@ -190,6 +197,21 @@ function ReportPage() {
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (loading) return;
+    if (honeypot.trim()) {
+      toast.error("Submission rejected.");
+      return;
+    }
+
+    try {
+      const lastTs = Number(localStorage.getItem("rescuenear.last_report_ts") || "0");
+      if (lastTs && Date.now() - lastTs < 15_000) {
+        const waitSec = Math.ceil((15_000 - (Date.now() - lastTs)) / 1000);
+        toast.error(`Please wait ${waitSec}s before submitting another report.`);
+        return;
+      }
+    } catch {
+      // ignore storage errors
+    }
 
     if (reportType === "abuse") {
       const parsed = abuseSchema.safeParse({ description, location_text: locationText });
@@ -214,6 +236,37 @@ function ReportPage() {
 
     setLoading(true);
     try {
+      if (reportType === "rescue" && coords && !duplicateBypassed) {
+        try {
+          const { data: nearby } = await (
+            supabase.rpc as unknown as (
+              fn: string,
+              args: Record<string, unknown>,
+            ) => Promise<{
+              data: Array<{
+                id: string;
+                species: string;
+                location_text: string;
+                distance_km: number;
+              }> | null;
+            }>
+          )("find_nearby_recent_cases", {
+            _species: species,
+            _lat: coords.lat,
+            _lng: coords.lng,
+            _radius_km: 0.25,
+            _minutes: 30,
+          });
+          if (nearby && nearby.length > 0) {
+            setDuplicateCases(nearby);
+            toast.warning("A similar rescue case was recently reported nearby.");
+            setLoading(false);
+            return;
+          }
+        } catch {
+          // Proceed if duplicate RPC is not deployed yet
+        }
+      }
       let photo_path: string | null = null;
       if (file) {
         photo_path = await uploadCasePhoto(file);
@@ -251,6 +304,11 @@ function ReportPage() {
           .single();
 
         if (error) throw error;
+        try {
+          localStorage.setItem("rescuenear.last_report_ts", String(Date.now()));
+        } catch {
+          // ignore
+        }
         toast.success("Anonymous abuse report filed");
         setSubmitted({ kind: "abuse", id: report.id });
       } else {
@@ -273,6 +331,11 @@ function ReportPage() {
           .single();
 
         if (error) throw error;
+        try {
+          localStorage.setItem("rescuenear.last_report_ts", String(Date.now()));
+        } catch {
+          // ignore
+        }
         saveRecentCaseToken({
           id: res.id,
           token: reporter_token,
@@ -708,6 +771,48 @@ function ReportPage() {
                 className="w-full bg-background border border-border rounded-lg px-3 h-10 text-sm focus:border-primary/60 outline-none"
               />
             </div>
+          </div>
+        )}
+
+        {/* Honeypot anti-spam field */}
+        <input
+          type="text"
+          name="website"
+          value={honeypot}
+          onChange={(e) => setHoneypot(e.target.value)}
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          className="hidden"
+        />
+
+        {duplicateCases.length > 0 && !duplicateBypassed && (
+          <div className="rounded-xl border border-warning/40 bg-warning/10 p-4 space-y-2.5">
+            <div className="text-xs font-semibold text-warning">
+              Possible duplicate report nearby ({duplicateCases.length} open within 250m)
+            </div>
+            <div className="space-y-1.5">
+              {duplicateCases.map((d) => (
+                <Link
+                  key={d.id}
+                  to="/cases/$id"
+                  params={{ id: d.id }}
+                  className="block rounded-lg border border-border bg-card px-3 py-2 text-xs hover:border-primary/50"
+                >
+                  <span className="font-semibold">{d.species}</span> · {d.location_text}{" "}
+                  <span className="font-mono text-muted-foreground">
+                    ({Math.round(d.distance_km * 1000)}m away)
+                  </span>
+                </Link>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setDuplicateBypassed(true)}
+              className="text-xs font-medium text-foreground underline underline-offset-4"
+            >
+              This is a different animal — submit anyway
+            </button>
           </div>
         )}
 

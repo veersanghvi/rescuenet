@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SignedPhoto } from "@/components/signed-photo";
+import { OpsAnalytics } from "@/components/ops-analytics";
 import { SPECIES } from "@/lib/rescue-data";
 import { toast } from "sonner";
 import {
@@ -381,6 +382,7 @@ function Dashboard() {
       <Tabs defaultValue="cases" className="mt-8">
         <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="cases">Cases queue</TabsTrigger>
+          <TabsTrigger value="analytics">Analytics</TabsTrigger>
           {(role === "admin" || role === "volunteer") && (
             <TabsTrigger value="abuse">
               Abuse review ({abuseReports.filter((r) => r.status === "reported").length})
@@ -389,6 +391,10 @@ function Dashboard() {
           {role === "admin" && <TabsTrigger value="ngos">NGO management</TabsTrigger>}
           {role === "admin" && <TabsTrigger value="volunteers">Volunteers</TabsTrigger>}
         </TabsList>
+
+        <TabsContent value="analytics" className="mt-4">
+          <OpsAnalytics cases={cases} />
+        </TabsContent>
 
         {role === "admin" && (
           <TabsContent value="volunteers" className="mt-4">
@@ -784,6 +790,10 @@ function Dashboard() {
               })}
             </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="analytics" className="mt-4">
+          <OpsAnalytics cases={cases} />
         </TabsContent>
 
         {role === "admin" && (

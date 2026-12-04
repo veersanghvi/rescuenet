@@ -10,7 +10,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { getMerchandiseFn, getCoinsBalanceFn, redeemMerchFn } from "@/lib/rewards.functions";
+import {
+  getMerchandiseFn,
+  getCoinsBalanceFn,
+  redeemMerchFn,
+  verifyCoinLedgerFn,
+} from "@/lib/rewards.functions";
 import { getReportSessionId } from "@/lib/recent-tokens";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
@@ -64,6 +69,14 @@ function RewardsPage() {
   const getBalance = useServerFn(getCoinsBalanceFn);
   const getMerch = useServerFn(getMerchandiseFn);
   const redeemMerch = useServerFn(redeemMerchFn);
+  const verifyLedger = useServerFn(verifyCoinLedgerFn);
+  const [ledgerCheck, setLedgerCheck] = useState<{
+    valid: boolean;
+    signedCount: number;
+    total: number;
+    latestHash: string;
+  } | null>(null);
+  const [verifyingLedger, setVerifyingLedger] = useState(false);
 
   useEffect(() => {
     setSessionId(getReportSessionId());
@@ -272,8 +285,56 @@ function RewardsPage() {
 
       {transactions.length > 0 && (
         <section>
-          <div className="eyebrow">Ledger</div>
-          <h2 className="text-xl font-semibold mt-1 mb-4">Recent Activity</h2>
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
+            <div>
+              <div className="eyebrow">Cryptographic Ledger</div>
+              <h2 className="text-xl font-semibold mt-1">Recent Activity</h2>
+            </div>
+            <button
+              type="button"
+              disabled={verifyingLedger}
+              onClick={async () => {
+                setVerifyingLedger(true);
+                try {
+                  const res = await verifyLedger({ data: { sessionId: sessionId || undefined } });
+                  setLedgerCheck(res);
+                  if (res.valid)
+                    toast.success(
+                      `Ledger verified (${res.signedCount}/${res.total} signed blocks)`,
+                    );
+                  else toast.error("Ledger integrity check failed!");
+                } finally {
+                  setVerifyingLedger(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card hover:bg-secondary px-3 h-9 text-xs font-medium transition-colors"
+            >
+              {verifyingLedger ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+              )}
+              Verify Hash Chain
+            </button>
+          </div>
+          {ledgerCheck && (
+            <div
+              className={`mb-3 rounded-lg border p-3 text-xs flex flex-wrap items-center justify-between gap-2 ${
+                ledgerCheck.valid
+                  ? "border-success/40 bg-success/10 text-success"
+                  : "border-destructive/40 bg-destructive/10 text-destructive"
+              }`}
+            >
+              <span className="font-medium">
+                {ledgerCheck.valid
+                  ? `Chain intact · ${ledgerCheck.signedCount} signed block(s) of ${ledgerCheck.total} total`
+                  : "Chain mismatch detected!"}
+              </span>
+              <code className="font-mono text-[11px] opacity-80">
+                head: {ledgerCheck.latestHash.slice(0, 16)}…
+              </code>
+            </div>
+          )}
           <div className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
             {transactions.map((tx: CoinTx) => (
               <div key={tx.id} className="p-4 flex items-center justify-between gap-4 text-sm">

@@ -24,6 +24,7 @@ import {
   ExternalLink,
   Loader2,
   Radio,
+  Phone,
 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -78,6 +79,33 @@ function CaseDetail() {
     reporter_contact: string | null;
   } | null>(null);
   const [isReporter, setIsReporter] = useState(false);
+  const [nearbyNgos, setNearbyNgos] = useState<
+    Array<{ id: string; name: string; city: string; phone: string | null; distance_km: number }>
+  >([]);
+
+  useEffect(() => {
+    if (data.case.latitude != null && data.case.longitude != null) {
+      supabase
+        .rpc("nearby_ngos", {
+          _lat: data.case.latitude,
+          _lng: data.case.longitude,
+          _radius_km: 35,
+          _species: data.case.species,
+        })
+        .then(async ({ data: matched }) => {
+          if (matched && matched.length > 0) {
+            setNearbyNgos(matched.slice(0, 3));
+            return;
+          }
+          const { data: anySpecies } = await supabase.rpc("nearby_ngos", {
+            _lat: data.case.latitude!,
+            _lng: data.case.longitude!,
+            _radius_km: 35,
+          });
+          if (anySpecies) setNearbyNgos(anySpecies.slice(0, 3));
+        });
+    }
+  }, [data.case.latitude, data.case.longitude, data.case.species]);
 
   useEffect(() => {
     supabase.auth.getUser().then(async ({ data: u }) => {
@@ -307,6 +335,37 @@ function CaseDetail() {
         </div>
 
         <aside className="space-y-4">
+          {nearbyNgos.length > 0 && (
+            <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Nearest Rescue NGOs
+              </div>
+              <ul className="space-y-2.5">
+                {nearbyNgos.map((n) => (
+                  <li
+                    key={n.id}
+                    className="border-b border-border last:border-b-0 pb-2.5 last:pb-0"
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-sm font-medium truncate">{n.name}</span>
+                      <span className="font-mono text-[11px] text-primary shrink-0">
+                        {n.distance_km.toFixed(1)} km
+                      </span>
+                    </div>
+                    <div className="text-xs text-muted-foreground">{n.city}</div>
+                    {n.phone && (
+                      <a
+                        href={`tel:${n.phone}`}
+                        className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                      >
+                        <Phone className="w-3 h-3" /> {n.phone}
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {reporterInfo && (
             <div className="rounded-xl border border-border bg-card p-4">
               <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
