@@ -15,9 +15,7 @@ export async function compressImage(
     const ctx = canvas.getContext("2d");
     if (!ctx) return file;
     ctx.drawImage(bmp, 0, 0, w, h);
-    const blob: Blob | null = await new Promise((res) =>
-      canvas.toBlob(res, "image/jpeg", quality),
-    );
+    const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, "image/jpeg", quality));
     if (!blob) return file;
     if (blob.size >= file.size) return file;
     return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", {

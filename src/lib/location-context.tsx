@@ -49,9 +49,15 @@ export function LocationProvider({ children }: { children: ReactNode }) {
         const next: Loc = { lat: p.coords.latitude, lng: p.coords.longitude, label };
         setLoc(next);
         setStatus("granted");
-        try { localStorage.setItem("loc", JSON.stringify(next)); } catch {}
+        try {
+          localStorage.setItem("loc", JSON.stringify(next));
+        } catch {
+          // ignore storage quota / private mode errors
+        }
       },
-      () => { if (!silent) setStatus("denied"); },
+      () => {
+        if (!silent) setStatus("denied");
+      },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 5 * 60 * 1000 },
     );
   }, []);
@@ -67,13 +73,23 @@ export function LocationProvider({ children }: { children: ReactNode }) {
           setStatus("granted");
         }
       }
-    } catch {}
+    } catch {
+      // ignore storage read errors
+    }
     // If browser remembers "granted", silently refresh in background
-    if (typeof navigator !== "undefined" && (navigator as any).permissions?.query) {
-      (navigator as any).permissions
-        .query({ name: "geolocation" })
-        .then((res: any) => { if (res.state === "granted") performRequest(true); })
-        .catch(() => {});
+    const perms =
+      typeof navigator !== "undefined"
+        ? (navigator as Navigator & { permissions?: Permissions }).permissions
+        : undefined;
+    if (perms?.query) {
+      perms
+        .query({ name: "geolocation" as PermissionName })
+        .then((res) => {
+          if (res.state === "granted") performRequest(true);
+        })
+        .catch(() => {
+          // ignore permissions API errors
+        });
     }
   }, [performRequest]);
 
@@ -82,13 +98,21 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   const clear = useCallback(() => {
     setLoc(null);
     setStatus("idle");
-    try { localStorage.removeItem("loc"); } catch {}
+    try {
+      localStorage.removeItem("loc");
+    } catch {
+      // ignore storage errors
+    }
   }, []);
 
   const setManual = useCallback((next: Loc) => {
     setLoc(next);
     setStatus("granted");
-    try { localStorage.setItem("loc", JSON.stringify(next)); } catch {}
+    try {
+      localStorage.setItem("loc", JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
   }, []);
 
   return (
@@ -100,17 +124,12 @@ export function LocationProvider({ children }: { children: ReactNode }) {
 
 export const useLocation = () => useContext(LocationCtx);
 
-export function haversineKm(
-  a: { lat: number; lng: number },
-  b: { lat: number; lng: number },
-) {
+export function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const R = 6371;
   const dLat = ((b.lat - a.lat) * Math.PI) / 180;
   const dLng = ((b.lng - a.lng) * Math.PI) / 180;
   const s =
     Math.sin(dLat / 2) ** 2 +
-    Math.cos((a.lat * Math.PI) / 180) *
-      Math.cos((b.lat * Math.PI) / 180) *
-      Math.sin(dLng / 2) ** 2;
+    Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(s));
 }

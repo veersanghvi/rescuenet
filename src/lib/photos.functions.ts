@@ -11,6 +11,9 @@ const UploadInput = z.object({
 export const uploadCasePhotoFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => UploadInput.parse(d))
   .handler(async ({ data }): Promise<{ path: string } | { error: string }> => {
+    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return { error: "Photo storage is not configured on this server." };
+    }
     const match = /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i.exec(data.dataUrl);
     if (!match) return { error: "Invalid image data" };
     const mime = match[1].toLowerCase();
@@ -32,6 +35,12 @@ const SignInput = z.object({ path: z.string().min(1).max(300) });
 export const getSignedPhotoUrlFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => SignInput.parse(d))
   .handler(async ({ data }): Promise<{ url: string | null }> => {
+    if (data.path.includes("..") || data.path.startsWith("/")) {
+      return { url: null };
+    }
+    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return { url: null };
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: signed } = await supabaseAdmin.storage
       .from("case-photos")

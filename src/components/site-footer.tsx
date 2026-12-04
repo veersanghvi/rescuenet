@@ -3,7 +3,7 @@ import { PawPrint } from "lucide-react";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border mt-20 bg-background relative z-10">
+    <footer className="border-t border-border mt-16 bg-background relative z-10">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-2 md:grid-cols-4 gap-8 text-sm">
         <div className="col-span-2 md:col-span-1">
           <div className="flex items-center gap-2">
@@ -14,18 +14,38 @@ export function SiteFooter() {
               rescuenear<span className="text-primary">.</span>me
             </span>
           </div>
-          <p className="mt-3 text-muted-foreground text-xs leading-relaxed max-w-[220px]">
-            The animal rescue network of India. Always on, always near.
+          <p className="mt-3 text-muted-foreground text-xs leading-relaxed max-w-[240px]">
+            India's animal rescue network. Always on, always near.
           </p>
         </div>
-        <FooterCol title="Report" links={[["Emergency form", "/report"], ["Track a case", "/track"], ["Recent cases", "/cases"]]} />
-        <FooterCol title="Directory" links={[["NGO finder", "/ngos"], ["Lost & Found", "/lost-found"]]} />
-        <FooterCol title="Care" links={[["First aid", "/first-aid"]]} />
+        <FooterCol
+          title="Rescue"
+          links={[
+            ["Report emergency", "/report"],
+            ["Track a case", "/track"],
+            ["Active cases", "/cases"],
+          ]}
+        />
+        <FooterCol
+          title="Network"
+          links={[
+            ["NGO directory", "/ngos"],
+            ["Lost & Found", "/lost-found"],
+            ["Volunteer sign in", "/auth"],
+          ]}
+        />
+        <FooterCol
+          title="Care & Rewards"
+          links={[
+            ["First aid guide", "/first-aid"],
+            ["RescueCoin rewards", "/rewards"],
+          ]}
+        />
       </div>
       <div className="border-t border-border">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 text-xs text-muted-foreground flex flex-wrap justify-between gap-2">
           <span>© 2026 rescuenear.me · India</span>
-          <span className="font-mono">v1.0 · built for the animals</span>
+          <span className="font-mono">built for the animals</span>
         </div>
       </div>
     </footer>
@@ -35,8 +55,10 @@ export function SiteFooter() {
 function FooterCol({ title, links }: { title: string; links: [string, string][] }) {
   return (
     <div>
-      <div className="text-xs uppercase tracking-wider text-muted-foreground mb-3">{title}</div>
-      <ul className="space-y-1.5">
+      <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-3">
+        {title}
+      </div>
+      <ul className="space-y-2">
         {links.map(([label, href]) => (
           <li key={href}>
             <Link to={href} className="text-foreground/80 hover:text-primary transition-colors">

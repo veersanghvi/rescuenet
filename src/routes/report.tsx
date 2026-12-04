@@ -1,90 +1,171 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { analyzeAbuseReportFn } from "@/lib/abuse.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { useLocation } from "@/lib/location-context";
-import { triageFromPhoto } from "@/lib/triage.functions";
+import { triageFromPhoto, type TriageResult } from "@/lib/triage.functions";
+import { uploadCasePhoto } from "@/lib/photos";
+import { compressImage, fileToDataUrl } from "@/lib/photo-compress";
+import { getOrCreateReportSessionId, saveRecentCaseToken } from "@/lib/recent-tokens";
 import { SPECIES } from "@/lib/rescue-data";
 import { z } from "zod";
 import { toast } from "sonner";
-import { Siren, MapPin, Loader2, CheckCircle2, Copy, HeartPulse, Sparkles, Share2, MessageCircle, Navigation, ShieldCheck } from "lucide-react";
+import {
+  Siren,
+  MapPin,
+  Loader2,
+  CheckCircle2,
+  Copy,
+  Sparkles,
+  Navigation,
+  ShieldCheck,
+  X,
+  Camera,
+  Phone,
+  Coins,
+  Map as MapIcon,
+  ArrowRight,
+} from "lucide-react";
 
-const PRIORITIES = ["low", "medium", "high", "critical"] as const;
+const RescueMap = lazy(() =>
+  import("@/components/rescue-map").then((m) => ({ default: m.RescueMap })),
+);
 
-const schema = z.object({
-  species: z.string().min(1, "Please select species"),
-  description: z.string().min(10, "Please describe the situation"),
-  location_text: z.string().min(5, "Please provide location details"),
+const PRIORITIES = [
+  {
+    value: "low",
+    label: "Low",
+    hint: "Stable / lost",
+    cls: "border-border hover:border-foreground/40",
+  },
+  {
+    value: "medium",
+    label: "Medium",
+    hint: "Needs help soon",
+    cls: "border-border hover:border-warning/60",
+  },
+  {
+    value: "high",
+    label: "High",
+    hint: "Injured / distressed",
+    cls: "border-warning/40 hover:border-warning",
+  },
+  {
+    value: "critical",
+    label: "Critical",
+    hint: "Life-threatening",
+    cls: "border-primary/40 hover:border-primary",
+  },
+] as const;
+
+type Priority = (typeof PRIORITIES)[number]["value"];
+
+const rescueSchema = z.object({
+  species: z.string().min(1, "Please select the animal species"),
+  description: z.string().trim().min(10, "Please describe the situation (at least 10 characters)"),
+  location_text: z.string().trim().min(4, "Please provide street/landmark location details"),
   reporter_name: z.string().optional(),
   reporter_contact: z.string().optional(),
-  priority: z.enum(PRIORITIES),
+  priority: z.enum(["low", "medium", "high", "critical"]),
+});
+
+const abuseSchema = z.object({
+  description: z
+    .string()
+    .trim()
+    .min(10, "Please describe what you witnessed (at least 10 characters)"),
+  location_text: z.string().trim().min(4, "Please provide street/landmark location details"),
 });
 
 export const Route = createFileRoute("/report")({
   head: () => ({
     meta: [
       { title: "Report Emergency — rescuenear.me" },
-      { name: "description", content: "Fast anonymous animal rescue reporting with AI triage." },
+      {
+        name: "description",
+        content: "Fast anonymous animal rescue reporting with AI triage and GPS pinning.",
+      },
     ],
   }),
   component: ReportPage,
 });
 
-async function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-
-async function uploadCasePhoto(file: File): Promise<string | null> {
-  const ext = file.name.split(".").pop();
-  const path = `${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage.from("case-photos").upload(path, file);
-  if (error) {
-    console.error("Upload error:", error);
-    return null;
-  }
-  return path;
-}
-
 function ReportPage() {
   const [loading, setLoading] = useState(false);
   const [species, setSpecies] = useState("");
-  const [priority, setPriority] = useState<typeof PRIORITIES[number]>("medium");
+  const [priority, setPriority] = useState<Priority>("medium");
   const [description, setDescription] = useState("");
+  const [locationText, setLocationText] = useState("");
+  const [reporterName, setReporterName] = useState("");
+  const [reporterContact, setReporterContact] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [triaging, setTriaging] = useState(false);
-  const [submitted, setSubmitted] = useState<{ id: string; token: string } | null>(null);
+  const [triageResult, setTriageResult] = useState<TriageResult | null>(null);
+  const [showMapPicker, setShowMapPicker] = useState(false);
+  const [manualCoords, setManualCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [reportType, setReportType] = useState<"rescue" | "abuse">("rescue");
-  const [mounted, setMounted] = useState(false);
-  
+  const [submitted, setSubmitted] = useState<
+    { kind: "rescue"; id: string; token: string } | { kind: "abuse"; id: string } | null
+  >(null);
+
   const triage = useServerFn(triageFromPhoto);
   const analyzeAbuse = useServerFn(analyzeAbuseReportFn);
   const { loc, request, status: locStatus } = useLocation();
-  const coords = loc ? { lat: loc.lat, lng: loc.lng } : null;
 
-  useEffect(() => { setMounted(true); }, []);
+  const coords = manualCoords ?? (loc ? { lat: loc.lat, lng: loc.lng } : null);
+
+  // Sync location label into input if the user hasn't typed their own yet
+  useEffect(() => {
+    if (loc?.label && !locationText.trim()) {
+      setLocationText(loc.label);
+    }
+  }, [loc?.label, locationText]);
+
+  // Clean up object URLs on change/unmount
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
+
+  const clearPhoto = () => {
+    if (preview) URL.revokeObjectURL(preview);
+    setFile(null);
+    setPreview(null);
+    setTriageResult(null);
+  };
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    setFile(f);
-    setPreview(URL.createObjectURL(f));
+    const raw = e.target.files?.[0];
+    if (!raw) return;
+    if (preview) URL.revokeObjectURL(preview);
+
+    const compressed = await compressImage(raw, { maxDim: 1600, quality: 0.82 });
+    setFile(compressed);
+    setPreview(URL.createObjectURL(compressed));
+    setTriageResult(null);
 
     if (reportType === "rescue") {
       setTriaging(true);
       try {
-        const dataUrl = await fileToDataUrl(f);
-        const res = await triage({ data: { photoDataUrl: dataUrl } });
-        if (res.species) setSpecies(res.species);
-        if (res.severity) setPriority(res.severity as any);
-        if (res.condition_summary) setDescription(prev => prev ? `${prev}\n\nAI Observation: ${res.condition_summary}` : `AI Observation: ${res.condition_summary}`);
-        toast.info("AI Triage complete", { description: `Detected ${res.species} (${res.severity})` });
+        const dataUrl = await fileToDataUrl(compressed);
+        const res = await triage({
+          data: { photoDataUrl: dataUrl, notes: description.slice(0, 500) || undefined },
+        });
+        if (!res.unavailable) {
+          setTriageResult(res);
+          if (res.species && (SPECIES as readonly string[]).includes(res.species))
+            setSpecies(res.species);
+          if (res.severity) setPriority(res.severity);
+          if (res.condition_summary && !description.trim()) {
+            setDescription(res.condition_summary);
+          }
+          toast.info("AI Triage ready", {
+            description: `${res.species} · ${res.severity.toUpperCase()}`,
+          });
+        }
       } catch (err) {
         console.error("AI Triage failed:", err);
       } finally {
@@ -93,86 +174,120 @@ function ReportPage() {
     }
   };
 
+  const resetForm = () => {
+    clearPhoto();
+    setSpecies("");
+    setPriority("medium");
+    setDescription("");
+    setLocationText(loc?.label ?? "");
+    setReporterName("");
+    setReporterContact("");
+    setManualCoords(null);
+    setShowMapPicker(false);
+    setSubmitted(null);
+  };
+
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (loading) return;
+
+    if (reportType === "abuse") {
+      const parsed = abuseSchema.safeParse({ description, location_text: locationText });
+      if (!parsed.success) {
+        toast.error(parsed.error.issues[0].message);
+        return;
+      }
+    } else {
+      const parsed = rescueSchema.safeParse({
+        species,
+        priority,
+        description,
+        location_text: locationText,
+        reporter_name: reporterName,
+        reporter_contact: reporterContact,
+      });
+      if (!parsed.success) {
+        toast.error(parsed.error.issues[0].message);
+        return;
+      }
+    }
+
     setLoading(true);
     try {
-      const form = new FormData(e.currentTarget);
-      const data = Object.fromEntries(form);
-      
       let photo_path: string | null = null;
       if (file) {
         photo_path = await uploadCasePhoto(file);
+        if (!photo_path) {
+          toast.warning("Photo couldn't be uploaded — submitting report without photo.");
+        }
       }
 
-      const reporter_token = crypto.randomUUID();
-      const sessionId = localStorage.getItem("report_session_id") || crypto.randomUUID();
-      localStorage.setItem("report_session_id", sessionId);
+      const sessionId = getOrCreateReportSessionId() || crypto.randomUUID();
 
       if (reportType === "abuse") {
         let ai_analysis = null;
         try {
           const photoUrl = file ? await fileToDataUrl(file) : undefined;
-          const res = await analyzeAbuse({ data: { 
-            description: description,
-            photoDataUrl: photoUrl 
-          }});
-          ai_analysis = res;
-        } catch (e) {
-          console.error("AI Analysis failed", e);
+          ai_analysis = await analyzeAbuse({
+            data: { description: description.trim(), photoDataUrl: photoUrl },
+          });
+        } catch (err) {
+          console.error("AI analysis failed:", err);
         }
 
         const { data: report, error } = await supabase
           .from("abuse_reports")
           .insert({
-            description: description,
-            location_text: (data.location_text as string) || "Unknown",
+            description: description.trim(),
+            location_text: locationText.trim(),
             latitude: coords?.lat ?? null,
             longitude: coords?.lng ?? null,
             photo_url: photo_path,
             reporter_session_id: sessionId,
-            ai_analysis: ai_analysis,
-            status: 'reported' as any
+            ai_analysis,
+            status: "reported",
           })
           .select("id")
           .single();
 
         if (error) throw error;
         toast.success("Anonymous abuse report filed");
-        setSubmitted({ id: report.id, token: reporter_token });
+        setSubmitted({ kind: "abuse", id: report.id });
       } else {
-        const parsed = schema.safeParse({
-          ...data,
-          species, priority, description,
-        });
-        if (!parsed.success) {
-          toast.error(parsed.error.issues[0].message);
-          return;
-        }
-
+        const reporter_token = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
         const { data: res, error } = await supabase
           .from("cases")
           .insert({
-            species: parsed.data.species,
-            description: parsed.data.description,
-            location_text: parsed.data.location_text,
-            reporter_name: parsed.data.reporter_name || null,
-            reporter_contact: parsed.data.reporter_contact || null,
+            species,
+            description: description.trim(),
+            location_text: locationText.trim(),
+            reporter_name: reporterName.trim() || null,
+            reporter_contact: reporterContact.trim() || null,
             reporter_token,
-            priority: parsed.data.priority,
+            priority,
             latitude: coords?.lat ?? null,
             longitude: coords?.lng ?? null,
             photo_url: photo_path,
           })
           .select("id")
           .single();
+
         if (error) throw error;
-        toast.success("Rescue case created");
-        setSubmitted({ id: res.id, token: reporter_token });
+        saveRecentCaseToken({
+          id: res.id,
+          token: reporter_token,
+          species,
+          location: locationText.trim(),
+          createdAt: new Date().toISOString(),
+        });
+        toast.success("Rescue case dispatched");
+        setSubmitted({ kind: "rescue", id: res.id, token: reporter_token });
       }
     } catch (err) {
       console.error(err);
-      toast.error("Could not submit. Try again.");
+      toast.error(
+        err instanceof Error ? err.message : "Could not submit report. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -180,187 +295,418 @@ function ReportPage() {
 
   if (submitted) {
     return (
-      <div className="mx-auto max-w-xl py-20 px-4 text-center">
-        <div className="flex justify-center mb-6">
-          <div className="h-20 w-20 rounded-full bg-success/10 border border-success/20 flex items-center justify-center">
-            <CheckCircle2 className="h-10 w-10 text-success" />
+      <div className="mx-auto max-w-xl py-10 sm:py-16">
+        <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 text-center">
+          <div className="mx-auto mb-5 h-16 w-16 rounded-full bg-success/10 border border-success/30 flex items-center justify-center">
+            <CheckCircle2 className="h-8 w-8 text-success" />
           </div>
-        </div>
-        <h1 className="text-4xl font-bold tracking-tight">Report Received.</h1>
-        <p className="mt-4 text-muted-foreground">
-          {reportType === "abuse" 
-            ? "Your anonymous abuse report is being peer-reviewed. You will earn RescueCoins once verified."
-            : "Emergency services have been notified. A tracking token has been generated."}
-        </p>
-
-        <div className="mt-8 p-6 rounded-xl border border-border bg-card text-left">
-          <div className="text-xs font-medium text-muted-foreground mb-2">Your Tracking Token</div>
-          <div className="flex items-center justify-between gap-4 bg-muted/50 p-3 rounded-lg border border-border">
-            <code className="text-sm font-mono break-all">{submitted.token}</code>
-            <button onClick={() => {
-              navigator.clipboard.writeText(submitted.token);
-              toast.success("Token copied");
-            }} className="shrink-0 p-2 hover:bg-background rounded-md transition-colors">
-              <Copy className="h-4 w-4" />
-            </button>
-          </div>
-          <p className="mt-3 text-[10px] text-muted-foreground font-mono leading-tight">
-            SAVE THIS TOKEN. It is the only way to track progress or receive rewards anonymously.
+          <h1 className="text-3xl font-semibold tracking-tight">
+            {submitted.kind === "abuse" ? "Abuse Report Filed" : "Rescue Case Dispatched"}
+          </h1>
+          <p className="mt-3 text-sm text-muted-foreground max-w-md mx-auto">
+            {submitted.kind === "abuse"
+              ? "Your anonymous report is queued for peer review by verified volunteers. Once verified, 100 RescueCoins will be credited to your browser session."
+              : "Nearby responders can now see this case in Live Ops. Save your private tracking code below to follow live updates."}
           </p>
-        </div>
 
-        <div className="mt-10 flex flex-col sm:flex-row gap-3">
-          <Button asChild className="flex-1 bg-primary text-primary-foreground">
-            <Link to="/track" search={{ token: submitted.token }}>Track Live Status</Link>
-          </Button>
-          <Button variant="outline" asChild className="flex-1">
-            <Link to="/">Back to Home</Link>
-          </Button>
+          {submitted.kind === "rescue" ? (
+            <div className="mt-6 p-4 rounded-xl border border-border bg-secondary/40 text-left">
+              <div className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground mb-2">
+                Private Tracking Code (saved to this device)
+              </div>
+              <div className="flex items-center justify-between gap-3 bg-background px-3 py-2.5 rounded-lg border border-border">
+                <code className="text-sm font-mono font-semibold break-all select-all">
+                  {submitted.token}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(submitted.token);
+                    toast.success("Tracking code copied");
+                  }}
+                  className="shrink-0 inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-md border border-border hover:bg-secondary transition-colors"
+                >
+                  <Copy className="h-3.5 w-3.5" /> Copy
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-6 p-4 rounded-xl border border-border bg-secondary/40 text-left">
+              <div className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground mb-1">
+                Report Reference ID
+              </div>
+              <code className="text-xs font-mono text-muted-foreground break-all">
+                {submitted.id}
+              </code>
+            </div>
+          )}
+
+          <div className="mt-6 flex flex-col sm:flex-row gap-3">
+            {submitted.kind === "rescue" ? (
+              <>
+                <Link
+                  to="/track"
+                  search={{ token: submitted.token }}
+                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-primary text-primary-foreground px-4 h-11 text-sm font-semibold hover:brightness-110 transition-all"
+                >
+                  Track Live Status <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  to="/ngos"
+                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background hover:bg-secondary px-4 h-11 text-sm font-medium transition-colors"
+                >
+                  <Phone className="w-4 h-4 text-primary" /> Call Nearest NGO
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/rewards"
+                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-primary text-primary-foreground px-4 h-11 text-sm font-semibold hover:brightness-110 transition-all"
+                >
+                  <Coins className="w-4 h-4" /> Check Rewards Balance
+                </Link>
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background hover:bg-secondary px-4 h-11 text-sm font-medium transition-colors"
+                >
+                  File Another Report
+                </button>
+              </>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={resetForm}
+            className="mt-4 text-xs text-muted-foreground hover:text-foreground underline underline-offset-4"
+          >
+            Submit another report
+          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl">
+    <div className="mx-auto w-full max-w-2xl pb-12">
       {/* Masthead */}
       <div className="border-b border-border pb-5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="eyebrow flex items-center gap-2">
-            <span className="grid h-4 w-4 place-items-center bg-primary text-primary-foreground">
-              <Siren className="h-2.5 w-2.5" />
+            <span className="grid h-5 w-5 place-items-center rounded bg-primary text-primary-foreground">
+              <Siren className="h-3 w-3" />
             </span>
-            Emergency Portal · 45 seconds
+            Emergency Portal · Under 1 minute
           </div>
-          <div className="flex border border-border p-0.5 rounded-lg bg-secondary/30">
+          <div
+            className="inline-flex border border-border p-1 rounded-lg bg-secondary/50"
+            role="tablist"
+            aria-label="Report type"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={reportType === "rescue"}
               onClick={() => setReportType("rescue")}
-              className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${reportType === "rescue" ? "bg-foreground text-background" : "text-muted-foreground"}`}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${
+                reportType === "rescue"
+                  ? "bg-background text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
             >
-              Rescue
+              Rescue Emergency
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={reportType === "abuse"}
               onClick={() => setReportType("abuse")}
-              className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${reportType === "abuse" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${
+                reportType === "abuse"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
             >
-              Abuse
+              Anonymous Abuse
             </button>
           </div>
         </div>
-        <h1 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight leading-tight">
-          {reportType === "rescue" ? "Report a rescue" : "Report abuse"}
+
+        <h1 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight leading-tight">
+          {reportType === "rescue"
+            ? "Report an injured or stranded animal"
+            : "Report animal abuse anonymously"}
         </h1>
-        <p className="text-sm text-muted-foreground mt-2">
-          {reportType === "rescue" 
-            ? "Under a minute. AI can triage from your photo." 
-            : "Fully anonymous. Peer-reviewed by verified volunteers. Earn rewards."}
+        <p className="text-sm text-muted-foreground mt-1.5">
+          {reportType === "rescue"
+            ? "No account required. Upload a photo to auto-fill species & urgency, and share your location."
+            : "Your identity stays private. Verified volunteers review reports and credit 100 RescueCoins to your session."}
         </p>
       </div>
 
-      <form onSubmit={submit} className={`mt-6 border ${reportType === "abuse" ? "border-primary/60" : "border-border"} rounded-xl bg-card p-6 space-y-5 transition-all`}>
+      <form
+        onSubmit={submit}
+        className={`mt-6 border ${reportType === "abuse" ? "border-primary/50" : "border-border"} rounded-xl bg-card p-5 sm:p-6 space-y-6 transition-colors`}
+      >
         {reportType === "abuse" && (
-          <div className="bg-primary/5 border border-primary/20 p-3 flex items-start gap-3 mb-4 rounded-lg">
+          <div className="rounded-lg bg-primary/8 border border-primary/25 p-3.5 flex items-start gap-3">
             <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-            <div className="text-xs text-primary/80 leading-relaxed ">
-              <b>Anonymous Mode Active:</b> No personal information is required. Your session ID will be used to credit rewards upon verification.
+            <div className="text-xs text-foreground/90 leading-relaxed">
+              <strong className="text-primary">Anonymous Mode Active:</strong> No name or phone
+              number is collected. Your local session ID tracks verification &amp; RescueCoin
+              rewards.
             </div>
           </div>
         )}
 
-        {/* Photo Upload */}
+        {/* 1. Photo Upload */}
         <div className="space-y-2">
-          <label className="text-sm font-medium text-foreground">Photo (recommended)</label>
-          <div className="relative group cursor-pointer border border-dashed border-border hover:border-primary/50 rounded-xl overflow-hidden aspect-video bg-muted/30 flex items-center justify-center">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-medium text-foreground">
+              Photo Evidence{" "}
+              <span className="text-muted-foreground font-normal">(optional, recommended)</span>
+            </label>
+            {preview && (
+              <button
+                type="button"
+                onClick={clearPhoto}
+                className="text-xs text-muted-foreground hover:text-destructive inline-flex items-center gap-1"
+              >
+                <X className="w-3.5 h-3.5" /> Remove photo
+              </button>
+            )}
+          </div>
+          <div className="relative group border border-dashed border-border hover:border-primary/60 rounded-xl overflow-hidden aspect-[16/9] max-h-64 w-full bg-secondary/30 flex items-center justify-center transition-colors">
             {preview ? (
-              <img src={preview} alt="Preview" className="w-full h-full object-cover" />
+              <img src={preview} alt="Uploaded preview" className="w-full h-full object-cover" />
             ) : (
               <div className="text-center p-6">
-                <div className="h-10 w-10 bg-background rounded-full flex items-center justify-center mx-auto mb-2 border border-border group-hover:border-primary/50">
-                  <Sparkles className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                <div className="h-11 w-11 bg-background rounded-full flex items-center justify-center mx-auto mb-2.5 border border-border group-hover:border-primary/50 transition-colors">
+                  <Camera className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
                 </div>
-                <p className="text-xs text-muted-foreground">Click to upload or snap photo</p>
-                {reportType === "rescue" && <p className="text-xs text-primary mt-1 font-medium">AI will auto-fill details</p>}
+                <p className="text-sm font-medium">Tap to snap or upload a photo</p>
+                {reportType === "rescue" && (
+                  <p className="text-xs text-primary mt-1 inline-flex items-center gap-1">
+                    <Sparkles className="w-3 h-3" /> AI will auto-detect species, urgency &amp;
+                    first-aid tips
+                  </p>
+                )}
               </div>
             )}
-            <input type="file" accept="image/*" onChange={handleFile} className="absolute inset-0 opacity-0 cursor-pointer" />
-            {triaging && (
-              <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex flex-col items-center justify-center">
-                <Loader2 className="h-8 w-8 text-primary animate-spin mb-2" />
-                <p className="text-sm font-medium animate-pulse">AI Triage Active…</p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {reportType === "rescue" && (
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">Species</label>
-              <select 
-                value={species} 
-                onChange={(e) => setSpecies(e.target.value)}
-                className="w-full bg-background border border-border rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-primary outline-none"
-              >
-                <option value="">Select species</option>
-                {SPECIES.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">Priority</label>
-              <select 
-                value={priority} 
-                onChange={(e) => setPriority(e.target.value as any)}
-                className="w-full bg-background border border-border rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-primary outline-none"
-              >
-                {PRIORITIES.map(p => <option key={p} value={p}>{p.toUpperCase()}</option>)}
-              </select>
-            </div>
-          </div>
-        )}
-
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-foreground">Description</label>
-          <textarea
-            name="description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            required
-            rows={reportType === "abuse" ? 6 : 3}
-            placeholder={reportType === "abuse" ? "Provide specific details of the abuse, neglect, or harm you witnessed..." : "Describe injury, behavior, or symptoms..."}
-            className="w-full bg-background border border-border rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-primary outline-none resize-none"
-          />
-        </div>
-
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-foreground">Where is the animal?</label>
-          <div className="relative">
             <input
-              name="location_text"
-              required
-              placeholder="Landmarks, street name, area..."
-              defaultValue={loc?.label || ""}
-              className="w-full bg-background border border-border rounded-lg p-2.5 pl-10 text-sm focus:ring-1 focus:ring-primary outline-none"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handleFile}
+              aria-label="Upload animal photo"
+              className="absolute inset-0 opacity-0 cursor-pointer"
             />
-            <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+            {triaging && (
+              <div className="absolute inset-0 bg-background/85 backdrop-blur-xs flex flex-col items-center justify-center">
+                <Loader2 className="h-7 w-7 text-primary animate-spin mb-2" />
+                <p className="text-xs font-mono uppercase tracking-widest">
+                  Analyzing photo with AI…
+                </p>
+              </div>
+            )}
           </div>
-          {locStatus === "granted" && (
-            <p className="text-[10px] text-success font-mono uppercase flex items-center gap-1.5 mt-1">
-              <Navigation className="h-2.5 w-2.5" /> GPS Coordinates Captured
-            </p>
+
+          {triageResult && (
+            <div className="rounded-lg border border-primary/30 bg-primary/5 p-3.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-primary inline-flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" /> AI Triage Assessment
+                </span>
+                <span className="text-[11px] font-mono uppercase px-2 py-0.5 rounded bg-primary/15 text-primary">
+                  {triageResult.species} · {triageResult.severity}
+                </span>
+              </div>
+              {triageResult.suggested_actions.length > 0 && (
+                <ul className="text-xs text-foreground/90 space-y-1 list-disc pl-4">
+                  {triageResult.suggested_actions.map((act, i) => (
+                    <li key={i}>{act}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
         </div>
 
+        {/* 2. Species & Priority (Rescue only) */}
         {reportType === "rescue" && (
-          <div className="grid grid-cols-2 gap-4 pt-2">
+          <>
             <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">Your name (optional)</label>
-              <input name="reporter_name" className="w-full bg-background border border-border rounded-lg p-2.5 text-sm outline-none" />
+              <label className="text-xs font-medium text-foreground block">
+                Animal Species <span className="text-primary">*</span>
+              </label>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Animal species">
+                {SPECIES.map((s) => {
+                  const active = species === s;
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setSpecies(s)}
+                      className={`px-3.5 h-9 rounded-lg text-xs font-medium border transition-colors ${
+                        active
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-background border-border hover:border-foreground/40 hover:bg-secondary"
+                      }`}
+                    >
+                      {s}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+
             <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">Your phone</label>
-              <input name="reporter_contact" className="w-full bg-background border border-border rounded-lg p-2.5 text-sm outline-none" />
+              <label className="text-xs font-medium text-foreground block">Urgency Level</label>
+              <div
+                className="grid grid-cols-2 sm:grid-cols-4 gap-2"
+                role="radiogroup"
+                aria-label="Urgency level"
+              >
+                {PRIORITIES.map((p) => {
+                  const active = priority === p.value;
+                  return (
+                    <button
+                      key={p.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setPriority(p.value)}
+                      className={`text-left p-2.5 rounded-lg border transition-all ${
+                        active
+                          ? p.value === "critical"
+                            ? "bg-primary text-primary-foreground border-primary"
+                            : "bg-secondary border-foreground text-foreground ring-1 ring-foreground/20"
+                          : `bg-background ${p.cls}`
+                      }`}
+                    >
+                      <div className="text-xs font-semibold">{p.label}</div>
+                      <div
+                        className={`text-[11px] mt-0.5 ${active && p.value === "critical" ? "text-primary-foreground/85" : "text-muted-foreground"}`}
+                      >
+                        {p.hint}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* 3. Description */}
+        <div className="space-y-2">
+          <label htmlFor="report-desc" className="text-xs font-medium text-foreground block">
+            Situation Details <span className="text-primary">*</span>
+          </label>
+          <textarea
+            id="report-desc"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            required
+            rows={reportType === "abuse" ? 5 : 3}
+            placeholder={
+              reportType === "abuse"
+                ? "Describe what you witnessed, how often it occurs, and any identifying details..."
+                : "Describe visible injuries, bleeding, consciousness, or traffic hazards..."
+            }
+            className="w-full bg-background border border-border rounded-lg p-3 text-sm focus:border-primary/60 outline-none resize-y"
+          />
+        </div>
+
+        {/* 4. Location */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="report-loc" className="text-xs font-medium text-foreground">
+              Exact Location / Landmark <span className="text-primary">*</span>
+            </label>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={request}
+                className="inline-flex items-center gap-1 text-xs text-primary hover:underline font-medium"
+              >
+                <Navigation className="w-3 h-3" />
+                {locStatus === "loading" ? "Locating…" : loc ? "Refresh GPS" : "Use my GPS"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowMapPicker((v) => !v)}
+                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <MapIcon className="w-3 h-3" /> {showMapPicker ? "Hide map" : "Pin on map"}
+              </button>
+            </div>
+          </div>
+
+          <div className="relative">
+            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <input
+              id="report-loc"
+              required
+              value={locationText}
+              onChange={(e) => setLocationText(e.target.value)}
+              placeholder="Nearest landmark, street name, sector, city…"
+              className="w-full bg-background border border-border rounded-lg pl-9 pr-3 h-10 text-sm focus:border-primary/60 outline-none"
+            />
+          </div>
+
+          {coords && (
+            <p className="text-xs text-success flex items-center gap-1.5">
+              <Navigation className="h-3 w-3" />
+              GPS pinned ({coords.lat.toFixed(4)}, {coords.lng.toFixed(4)})
+            </p>
+          )}
+
+          {showMapPicker && (
+            <div className="pt-2 space-y-1.5">
+              <p className="text-xs text-muted-foreground">
+                Tap anywhere on the map to adjust the exact rescue pin:
+              </p>
+              <Suspense fallback={<div className="h-[220px] rounded-lg skeleton" />}>
+                <RescueMap value={coords} onChange={(c) => setManualCoords(c)} height={220} />
+              </Suspense>
+            </div>
+          )}
+        </div>
+
+        {/* 5. Optional Contact (Rescue only) */}
+        {reportType === "rescue" && (
+          <div className="grid sm:grid-cols-2 gap-4 pt-1 border-t border-border">
+            <div className="space-y-1.5">
+              <label htmlFor="rep-name" className="text-xs font-medium text-muted-foreground block">
+                Your Name (optional)
+              </label>
+              <input
+                id="rep-name"
+                value={reporterName}
+                onChange={(e) => setReporterName(e.target.value)}
+                placeholder="Stay anonymous or leave name"
+                className="w-full bg-background border border-border rounded-lg px-3 h-10 text-sm focus:border-primary/60 outline-none"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="rep-phone"
+                className="text-xs font-medium text-muted-foreground block"
+              >
+                Phone for Rescuer Callbacks (optional)
+              </label>
+              <input
+                id="rep-phone"
+                value={reporterContact}
+                onChange={(e) => setReporterContact(e.target.value)}
+                placeholder="+91 98…"
+                className="w-full bg-background border border-border rounded-lg px-3 h-10 text-sm focus:border-primary/60 outline-none"
+              />
             </div>
           </div>
         )}
@@ -368,26 +714,32 @@ function ReportPage() {
         <button
           type="submit"
           disabled={loading}
-          className={`w-full ${reportType === "abuse" ? "bg-foreground text-background" : "bg-primary text-primary-foreground"} py-3.5 text-base font-semibold rounded-lg inline-flex items-center justify-center gap-2 hover:opacity-95 disabled:opacity-60 transition-colors`}
+          className="w-full bg-primary text-primary-foreground h-12 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2 hover:brightness-110 disabled:opacity-60 transition-all shadow-[0_8px_24px_-8px_color-mix(in_oklab,var(--color-primary)_55%,transparent)]"
         >
-          {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Submitting…</> : reportType === "abuse" ? <><ShieldCheck className="h-4 w-4" /> File Anonymous Report</> : <><Siren className="h-4 w-4" /> Submit rescue case</>}
+          {loading ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" /> Submitting…
+            </>
+          ) : reportType === "abuse" ? (
+            <>
+              <ShieldCheck className="h-4 w-4" /> Submit Anonymous Abuse Report
+            </>
+          ) : (
+            <>
+              <Siren className="h-4 w-4" /> Dispatch Rescue Report
+            </>
+          )}
         </button>
       </form>
 
-      <div className="mt-8 text-center text-xs text-muted-foreground leading-relaxed">
-        <p>By reporting, you agree to our emergency protocols.</p>
-        <p className="mt-1">For urgent life-threatening situations, stay with the animal if safe.</p>
+      <div className="mt-6 text-center text-xs text-muted-foreground leading-relaxed">
+        If the animal is in immediate traffic danger and it is safe for you, place a visual marker
+        nearby or check{" "}
+        <Link to="/first-aid" className="text-primary hover:underline">
+          First Aid
+        </Link>{" "}
+        while waiting.
       </div>
     </div>
-  );
-}
-
-function Button({ className, asChild, children, variant = "primary", ...props }: any) {
-  const Comp = asChild ? "span" : "button";
-  const styles = variant === "primary" ? "bg-primary text-primary-foreground" : "bg-transparent border border-border hover:bg-muted";
-  return (
-    <Comp className={`inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${styles} ${className}`} {...props}>
-      {children}
-    </Comp>
   );
 }

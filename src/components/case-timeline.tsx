@@ -20,9 +20,12 @@ export function CaseTimeline({ updates }: { updates: Update[] }) {
   return (
     <ol className="relative border-l-2 border-border pl-5 space-y-5">
       {updates.map((u) => {
-        const Icon = u.new_status === "rescued" || u.new_status === "closed" ? CheckCircle2
-                    : u.new_status === "in_progress" || u.new_status === "assigned" ? Loader2
-                    : Clock;
+        const Icon =
+          u.new_status === "rescued" || u.new_status === "closed"
+            ? CheckCircle2
+            : u.new_status === "in_progress" || u.new_status === "assigned"
+              ? Loader2
+              : Clock;
         return (
           <li key={u.id} className="relative">
             <span className="absolute -left-[29px] top-1 grid h-6 w-6 place-items-center rounded-full bg-primary text-primary-foreground">
@@ -35,7 +38,8 @@ export function CaseTimeline({ updates }: { updates: Update[] }) {
             )}
             <p className="text-sm text-foreground">{u.message}</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {u.author_name || "Volunteer"} · {formatDistanceToNow(new Date(u.created_at), { addSuffix: true })}
+              {u.author_name || "Volunteer"} ·{" "}
+              {formatDistanceToNow(new Date(u.created_at), { addSuffix: true })}
             </p>
           </li>
         );

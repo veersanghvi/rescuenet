@@ -19,9 +19,9 @@ export type AbuseAnalysisResult = z.infer<typeof AbuseAnalysis>;
 
 export const analyzeAbuseReportFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => AbuseInput.parse(d))
-  .handler(async ({ data }): Promise<AbuseAnalysisResult> => {
+  .handler(async ({ data }): Promise<AbuseAnalysisResult | null> => {
     const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("AI not configured");
+    if (!key) return null;
     const { createLovableAiGateway } = await import("./ai-gateway.server");
     const gateway = createLovableAiGateway(key);
     const model = gateway("google/gemini-2.5-flash");
@@ -38,7 +38,9 @@ export const analyzeAbuseReportFn = createServerFn({ method: "POST" })
     - summary: a short, clinical summary of the findings.`;
 
     try {
-      const content: any[] = [{ type: "text", text: prompt }];
+      const content: Array<{ type: "text"; text: string } | { type: "image"; image: URL }> = [
+        { type: "text", text: prompt },
+      ];
       if (data.photoDataUrl) {
         content.push({ type: "image", image: new URL(data.photoDataUrl) });
       }

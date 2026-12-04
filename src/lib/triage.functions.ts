@@ -15,13 +15,26 @@ const Result = z.object({
   recommended_ngo_types: z.array(z.string()),
 });
 
-export type TriageResult = z.infer<typeof Result>;
+export type TriageResult = z.infer<typeof Result> & { unavailable?: boolean };
 
 export const triageFromPhoto = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Input.parse(d))
   .handler(async ({ data }): Promise<TriageResult> => {
     const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("AI not configured");
+    if (!key) {
+      return {
+        species: "Other",
+        severity: "medium",
+        condition_summary: "",
+        suggested_actions: [
+          "Keep a calm perimeter and avoid crowding the animal",
+          "Note exact landmarks for responders",
+          "Call the nearest rescue NGO from the Directory",
+        ],
+        recommended_ngo_types: ["general_vet"],
+        unavailable: true,
+      };
+    }
     const { createLovableAiGateway } = await import("./ai-gateway.server");
     const gateway = createLovableAiGateway(key);
     const model = gateway("google/gemini-2.5-flash");

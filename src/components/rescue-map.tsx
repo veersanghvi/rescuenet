@@ -73,9 +73,15 @@ export function RescueMap({
 }) {
   const center: [number, number] = value ? [value.lat, value.lng] : [19.076, 72.8777];
   return (
-    <div className="rounded-lg overflow-hidden border border-border relative z-0" style={{ height }}>
+    <div
+      className="rounded-lg overflow-hidden border border-border relative z-0"
+      style={{ height }}
+    >
       <MapContainer center={center} zoom={13} style={{ height: "100%", width: "100%" }}>
-        <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+        <TileLayer
+          attribution="&copy; OpenStreetMap"
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
         {value && <Recenter center={[value.lat, value.lng]} />}
         <ClickHandler onPick={(lat, lng) => onChange({ lat, lng })} />
         {value && <Marker position={[value.lat, value.lng]} icon={icon} />}
@@ -103,12 +109,18 @@ export function MultiMap({
   height?: number;
   onPinClick?: (id: string) => void;
 }) {
-  const points = useMemo<[number, number][]>(() => pins.map(p => [p.lat, p.lng]), [pins]);
+  const points = useMemo<[number, number][]>(() => pins.map((p) => [p.lat, p.lng]), [pins]);
   const center: [number, number] = points[0] ?? [19.076, 72.8777];
   return (
-    <div className="rounded-lg overflow-hidden border border-border relative z-0" style={{ height }}>
+    <div
+      className="rounded-lg overflow-hidden border border-border relative z-0"
+      style={{ height }}
+    >
       <MapContainer center={center} zoom={12} style={{ height: "100%", width: "100%" }}>
-        <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+        <TileLayer
+          attribution="&copy; OpenStreetMap"
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
         <FitBounds points={points} />
         {pins.map((p) => (
           <Marker
@@ -122,7 +134,12 @@ export function MultiMap({
                 <div className="font-semibold">{p.title}</div>
                 {p.subtitle && <div className="text-xs text-muted-foreground">{p.subtitle}</div>}
                 {p.href && (
-                  <a href={p.href} className="text-xs text-[#2A9D8F] font-semibold mt-1 inline-block">Open →</a>
+                  <a
+                    href={p.href}
+                    className="text-xs font-semibold mt-1.5 inline-block text-[#e0271c] hover:underline"
+                  >
+                    {p.href.startsWith("tel:") ? "Call NGO →" : "Open details →"}
+                  </a>
                 )}
               </div>
             </Popup>

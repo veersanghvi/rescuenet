@@ -13,7 +13,9 @@ export function usePersistedState<T>(key: string, initial: T) {
     try {
       const raw = localStorage.getItem(key);
       if (raw != null) setValue(JSON.parse(raw) as T);
-    } catch {}
+    } catch {
+      // ignore storage errors
+    }
     hydrated.current = true;
   }, [key]);
 
@@ -22,14 +24,20 @@ export function usePersistedState<T>(key: string, initial: T) {
     if (!hydrated.current) return;
     try {
       localStorage.setItem(key, JSON.stringify(value));
-    } catch {}
+    } catch {
+      // ignore storage errors
+    }
   }, [key, value]);
 
   // Cross-tab sync
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key !== key || e.newValue == null) return;
-      try { setValue(JSON.parse(e.newValue) as T); } catch {}
+      try {
+        setValue(JSON.parse(e.newValue) as T);
+      } catch {
+        // ignore storage errors
+      }
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);

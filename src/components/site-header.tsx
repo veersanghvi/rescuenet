@@ -7,6 +7,7 @@ import { useTheme } from "@/lib/theme-context";
 
 const NAV = [
   { to: "/ngos", label: "Directory" },
+  { to: "/cases", label: "Cases" },
   { to: "/track", label: "Track" },
   { to: "/lost-found", label: "Lost & Found" },
   { to: "/first-aid", label: "First Aid" },
@@ -20,11 +21,15 @@ export function SiteHeader() {
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? null));
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setEmail(s?.user?.email ?? null));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) =>
+      setEmail(s?.user?.email ?? null),
+    );
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  useEffect(() => { setMenuOpen(false); }, [pathname]);
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
 
   const linkCls = (to: string) => {
     const active = pathname === to || (to !== "/" && pathname.startsWith(to));
@@ -47,14 +52,19 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-0.5 flex-1 justify-center" aria-label="Primary">
+        <nav
+          className="hidden md:flex items-center gap-0.5 flex-1 justify-center"
+          aria-label="Primary"
+        >
           {NAV.map((n) => (
             <Link key={n.to} to={n.to} className={linkCls(n.to)}>
               {n.label}
             </Link>
           ))}
           {email && (
-            <Link to="/dashboard" className={linkCls("/dashboard")}>Dashboard</Link>
+            <Link to="/dashboard" className={linkCls("/dashboard")}>
+              Dashboard
+            </Link>
           )}
         </nav>
 
@@ -108,12 +118,19 @@ export function SiteHeader() {
           <ul className="max-w-6xl mx-auto px-3 py-2 flex flex-col gap-0.5">
             {NAV.map((n) => (
               <li key={n.to}>
-                <Link to={n.to} className={`block ${linkCls(n.to)} h-11 flex items-center`}>{n.label}</Link>
+                <Link to={n.to} className={`block ${linkCls(n.to)} h-11 flex items-center`}>
+                  {n.label}
+                </Link>
               </li>
             ))}
             {email && (
               <li>
-                <Link to="/dashboard" className={`block ${linkCls("/dashboard")} h-11 flex items-center`}>Dashboard</Link>
+                <Link
+                  to="/dashboard"
+                  className={`block ${linkCls("/dashboard")} h-11 flex items-center`}
+                >
+                  Dashboard
+                </Link>
               </li>
             )}
             <li className="pt-1 mt-1 border-t border-border">
@@ -158,8 +175,9 @@ function LocationChip() {
   const { loc, status, request, clear } = useLocation();
   if (status === "loading") {
     return (
-      <div className="hidden xs:inline-flex sm:inline-flex items-center gap-1.5 rounded-md border border-border bg-secondary/50 px-2.5 h-9 text-xs text-muted-foreground">
-        <Loader2 className="w-3.5 h-3.5 animate-spin" /> Locating…
+      <div className="inline-flex items-center gap-1.5 rounded-md border border-border bg-secondary/50 px-2.5 h-9 text-xs text-muted-foreground">
+        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+        <span className="hidden sm:inline">Locating…</span>
       </div>
     );
   }
@@ -174,7 +192,11 @@ function LocationChip() {
         <span className="max-w-[90px] sm:max-w-[130px] truncate font-medium">
           {loc.label ?? `${loc.lat.toFixed(2)},${loc.lng.toFixed(2)}`}
         </span>
-        <button onClick={clear} className="opacity-60 hover:opacity-100" aria-label="Clear location">
+        <button
+          onClick={clear}
+          className="opacity-60 hover:opacity-100"
+          aria-label="Clear location"
+        >
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
@@ -187,7 +209,9 @@ function LocationChip() {
       aria-label="Enable location for nearest-first results"
     >
       <MapPin className="w-3.5 h-3.5" />
-      <span className="hidden xs:inline sm:inline">{status === "denied" ? "Retry location" : "Location"}</span>
+      <span className="hidden sm:inline">
+        {status === "denied" ? "Retry location" : "Location"}
+      </span>
     </button>
   );
 }

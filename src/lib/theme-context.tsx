@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 type Theme = "light" | "dark";
 const ThemeCtx = createContext<{ theme: Theme; toggle: () => void; setTheme: (t: Theme) => void }>({
@@ -9,21 +9,40 @@ const ThemeCtx = createContext<{ theme: Theme; toggle: () => void; setTheme: (t:
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>("light");
+  const hydrated = useRef(false);
 
   useEffect(() => {
     let initial: Theme = "light";
     try {
       const saved = localStorage.getItem("theme") as Theme | null;
-      if (saved === "dark" || saved === "light") initial = saved;
-      else if (typeof matchMedia !== "undefined" && matchMedia("(prefers-color-scheme: dark)").matches) initial = "dark";
-    } catch {}
+      if (saved === "dark" || saved === "light") {
+        initial = saved;
+      } else if (
+        typeof matchMedia !== "undefined" &&
+        matchMedia("(prefers-color-scheme: dark)").matches
+      ) {
+        initial = "dark";
+      }
+    } catch {
+      // ignore storage errors
+    }
+    hydrated.current = true;
     setThemeState(initial);
+    if (typeof document !== "undefined") {
+      document.documentElement.classList.toggle("dark", initial === "dark");
+      document.documentElement.style.colorScheme = initial;
+    }
   }, []);
 
   useEffect(() => {
-    if (typeof document === "undefined") return;
+    if (!hydrated.current || typeof document === "undefined") return;
     document.documentElement.classList.toggle("dark", theme === "dark");
-    try { localStorage.setItem("theme", theme); } catch {}
+    document.documentElement.style.colorScheme = theme;
+    try {
+      localStorage.setItem("theme", theme);
+    } catch {
+      // ignore storage errors
+    }
   }, [theme]);
 
   return (
